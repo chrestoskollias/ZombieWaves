@@ -75,7 +75,7 @@ namespace ZombieWaves.EditorTools
             var energy = LitMat(GunMatFolder + "/M_Gun_ArcEnergy.mat", new Color(0.3f, 0.85f, 1f), 0.8f, 0f);
             energy.EnableKeyword("_EMISSION");
             energy.SetColor("_EmissionColor", new Color(0.3f, 0.85f, 1f) * 3f);
-            energy.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+            energy.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission; // URP 17.7 only keeps _EMISSION on with this flag
             EditorUtility.SetDirty(energy);
             M["GunEnergy"] = energy;
 
