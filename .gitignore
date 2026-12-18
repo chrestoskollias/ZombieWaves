@@ -112,3 +112,9 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Asset Store packs: re-download from the store (license + repo size). See project notes.
+/Assets/Survivalist/
+/Assets/Survivalist.meta
+/Assets/Kevin Iglesias/
+/Assets/Kevin Iglesias.meta
