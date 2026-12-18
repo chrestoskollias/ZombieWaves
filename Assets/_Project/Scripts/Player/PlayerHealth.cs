@@ -12,8 +12,12 @@ namespace ZombieWaves.Player
     /// A teammate revive arrives with co-op; for now Revive() is public.
     /// </summary>
     [RequireComponent(typeof(Health))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class PlayerHealth : MonoBehaviour
     {
+        /// <summary>Every active player in the game (zombies pick their target from this).</summary>
+        public static readonly System.Collections.Generic.List<PlayerHealth> All = new System.Collections.Generic.List<PlayerHealth>();
+
         public enum LifeState { Alive, Downed, Dead }
 
         [SerializeField] private float regenDelay = 4f;
@@ -27,6 +31,8 @@ namespace ZombieWaves.Player
 
         public LifeState State { get; private set; } = LifeState.Alive;
         public bool IsDowned => State == LifeState.Downed;
+        /// <summary>Standing and able to fight: the only players zombies go after.</summary>
+        public bool IsAliveAndStanding => State == LifeState.Alive && isActiveAndEnabled;
         public Health Health => health;
         public float BleedOutRemaining => IsDowned ? Mathf.Max(0f, bleedOutAt - Time.time) : 0f;
         public float BleedOutTime => bleedOutTime;
@@ -42,8 +48,17 @@ namespace ZombieWaves.Player
             weapons = GetComponent<WeaponController>();
         }
 
-        private void OnEnable() => health.Died += OnHealthDepleted;
-        private void OnDisable() => health.Died -= OnHealthDepleted;
+        private void OnEnable()
+        {
+            health.Died += OnHealthDepleted;
+            if (!All.Contains(this)) All.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            health.Died -= OnHealthDepleted;
+            All.Remove(this);
+        }
 
         private void OnHealthDepleted(DamageInfo info)
         {

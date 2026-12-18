@@ -319,6 +319,7 @@ GameObject:
   - component: {fileID: 6433320761948146830}
   - component: {fileID: 4683065667138511967}
   - component: {fileID: 7585289234339252484}
+  - component: {fileID: 2122929167743037640}
   - component: {fileID: 1659655485416699388}
   - component: {fileID: 2497072509164234126}
   - component: {fileID: 6540129374633250354}
@@ -543,6 +544,19 @@ MonoBehaviour:
   regenDelay: 4
   regenPerSecond: 60
   bleedOutTime: 30
+--- !u!114 &2122929167743037640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7873884483258748770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e859e6be67b4a6459757717d7e2c31c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Player.PlayerPoints
+  startingPoints: 500
 --- !u!114 &1659655485416699388
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -589,6 +603,7 @@ MonoBehaviour:
   weapons: {fileID: 9145969576134157804}
   playerHealth: {fileID: 7585289234339252484}
   interactor: {fileID: 2497072509164234126}
+  points: {fileID: 2122929167743037640}
 --- !u!114 &6412828237441308152
 MonoBehaviour:
   m_ObjectHideFlags: 0

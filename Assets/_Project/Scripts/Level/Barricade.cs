@@ -30,9 +30,28 @@ namespace ZombieWaves.Level
         public Transform ZombieAttackPoint { get; private set; }
         public Transform PlayerRepairPoint { get; private set; }
 
-        /// <summary>(boards remaining). Raised when a player puts one back (points come in a later phase).</summary>
+        /// <summary>(boards remaining, player). Raised when a player puts one back (+10 points).</summary>
         public event Action<int, PlayerController> BoardRepaired;
         public event Action<int> BoardTorn;
+
+        private float vaultBusyUntil;
+        private UnityEngine.Object vaultUser;
+
+        /// <summary>
+        /// A zombie asks to climb through. Only one climbs at a time, so the others
+        /// queue outside instead of piling into the window together.
+        /// </summary>
+        public bool TryClaimVault(UnityEngine.Object who, float duration)
+        {
+            if (!IsBroken) return false;
+            if (Time.time < vaultBusyUntil && vaultUser != who) return false;
+            vaultUser = who;
+            vaultBusyUntil = Time.time + duration;
+            return true;
+        }
+
+        /// <summary>Centre of the window opening, halfway up (where a climbing zombie passes).</summary>
+        public Vector3 OpeningCentre => transform.TransformPoint(new Vector3(0f, 0.45f, 0f));
 
         private void Awake()
         {
@@ -82,6 +101,11 @@ namespace ZombieWaves.Level
                 animStart[i] = Time.time;
                 boards[i].gameObject.SetActive(true);
                 BoardsRemaining++;
+                if (by != null)
+                {
+                    var points = by.GetComponent<PlayerPoints>();
+                    if (points != null) points.Add(PlayerPoints.RepairPoints, "repair");
+                }
                 BoardRepaired?.Invoke(BoardsRemaining, by);
                 return true;
             }

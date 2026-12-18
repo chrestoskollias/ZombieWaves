@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 105191fe80cc15148921c07f173f02a9, type: 3}
+  m_Name: ZMB_Brute
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieDefinition
+  zombieId: brute
+  displayName: Brute
+  prefab: {fileID: 6039142536112342126, guid: 10b57af03db99d346b3a5cd1d7fba5a8, type: 3}
+  maxHealth: 450
+  staggerDamage: 150
+  staggerTime: 0.5
+  staggerCooldown: 2.5
+  moveSpeed: 0.9
+  runs: 0
+  turnSpeed: 240
+  damage: 90
+  attackRange: 1.7
+  attackWindup: 0.85
+  attackDuration: 1.7
+  tearInterval: 0.6
+  vaultTime: 1.5
+  scale: 1.25

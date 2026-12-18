@@ -630,6 +630,7 @@ namespace ZombieWaves.EditorTools
             hso.FindProperty("maxHealth").floatValue = 150f;
             hso.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<PlayerHealth>();
+            root.AddComponent<PlayerPoints>();
             root.AddComponent<PlayerDebugKeys>();
         }
 
@@ -648,6 +649,7 @@ namespace ZombieWaves.EditorTools
             hso.FindProperty("weapons").objectReferenceValue = root.GetComponent<WeaponController>();
             hso.FindProperty("playerHealth").objectReferenceValue = root.GetComponent<PlayerHealth>();
             hso.FindProperty("interactor").objectReferenceValue = interactor;
+            hso.FindProperty("points").objectReferenceValue = root.GetComponent<PlayerPoints>();
             hso.ApplyModifiedPropertiesWithoutUndo();
         }
     }

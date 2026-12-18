@@ -19,13 +19,16 @@ namespace ZombieWaves.UI
         [SerializeField] private WeaponController weapons;
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private PlayerInteractor interactor;
+        [SerializeField] private PlayerPoints points;
 
         private Canvas canvas;
         private RectTransform[] crossBars = new RectTransform[4];
         private CanvasGroup crossGroup;
         private CanvasGroup hitGroup;
         private Image[] hitBars = new Image[4];
-        private Text magText, reserveText, weaponText, statusText, promptText, centerText;
+        private Text magText, reserveText, weaponText, statusText, promptText, centerText, pointsText, pointsGainText;
+        private float pointsGainUntil;
+        private int pointsGainTotal;
         private RectTransform pipRow;
         private Image[] pips;
         private Image magBarBack, magBarFill;
@@ -54,8 +57,10 @@ namespace ZombieWaves.UI
             if (weapons == null) weapons = GetComponent<WeaponController>();
             if (playerHealth == null) playerHealth = GetComponent<PlayerHealth>();
             if (interactor == null) interactor = GetComponent<PlayerInteractor>();
+            if (points == null) points = GetComponent<PlayerPoints>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
+            if (points != null) points.Changed += OnPointsChanged;
             if (weapons != null) weapons.Hit += OnHit;
             if (playerHealth != null) playerHealth.Health.Damaged += OnDamaged;
         }
@@ -63,6 +68,7 @@ namespace ZombieWaves.UI
         private void OnDestroy()
         {
             if (weapons != null) weapons.Hit -= OnHit;
+            if (points != null) points.Changed -= OnPointsChanged;
             if (playerHealth != null && playerHealth.Health != null) playerHealth.Health.Damaged -= OnDamaged;
             if (canvas != null) Destroy(canvas.gameObject);
         }
@@ -76,6 +82,17 @@ namespace ZombieWaves.UI
         }
 
         private void OnDamaged(DamageInfo info, float left) => damageUntil = Time.time + 0.35f;
+
+        private void OnPointsChanged(int amount, int total, string reason)
+        {
+            if (amount <= 0) return;
+            // Gains close together add up into one "+N" pop.
+            if (Time.time > pointsGainUntil) pointsGainTotal = 0;
+            pointsGainTotal += amount;
+            pointsGainUntil = Time.time + 1.0f;
+        }
+
+        public string PointsShown => pointsText != null ? pointsText.text : null;
 
         private void Update()
         {
@@ -106,6 +123,15 @@ namespace ZombieWaves.UI
                 healthFill.color = Color.Lerp(new Color(0.85f, 0.15f, 0.1f), new Color(0.85f, 0.85f, 0.85f), playerHealth.Health.Normalized);
             }
             damageFlash.color = new Color(0.6f, 0f, 0f, Time.time < damageUntil ? 0.35f * (damageUntil - Time.time) / 0.35f : 0f);
+
+            // ---- points (bottom left, above health)
+            if (points != null)
+            {
+                pointsText.text = points.Points.ToString();
+                float left = pointsGainUntil - Time.time;
+                pointsGainText.text = left > 0f ? "+" + pointsGainTotal : "";
+                pointsGainText.color = new Color(1f, 0.85f, 0.3f, Mathf.Clamp01(left / 0.4f));
+            }
 
             // ---- prompt
             string prompt = interactor != null ? interactor.Prompt : null;
@@ -273,6 +299,12 @@ namespace ZombieWaves.UI
             MakeImage("HealthBack", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(210f, 80f), new Vector2(300f, 14f), new Color(0f, 0f, 0f, 0.5f));
             healthFill = MakeImage("HealthFill", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(210f, 80f), new Vector2(296f, 10f), Color.white);
             MakeFilled(healthFill);
+
+            // points (above health)
+            pointsText = MakeText("Points", root, Vector2.zero, new Vector2(210f, 116f), new Vector2(300f, 40f), 34, TextAnchor.MiddleLeft);
+            pointsText.fontStyle = FontStyle.Bold;
+            pointsText.color = new Color(1f, 0.85f, 0.3f);
+            pointsGainText = MakeText("PointsGain", root, Vector2.zero, new Vector2(210f, 152f), new Vector2(300f, 30f), 22, TextAnchor.MiddleLeft);
 
             // interact prompt
             promptText = MakeText("Prompt", root, Half, new Vector2(0f, -150f), new Vector2(800f, 40f), 24, TextAnchor.MiddleCenter);

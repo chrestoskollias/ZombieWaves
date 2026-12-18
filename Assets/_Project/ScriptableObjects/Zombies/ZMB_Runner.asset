@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 105191fe80cc15148921c07f173f02a9, type: 3}
+  m_Name: ZMB_Runner
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieDefinition
+  zombieId: runner
+  displayName: Runner
+  prefab: {fileID: 3491876996747039953, guid: 87c2be65328d24549b6cde11ff92fa8b, type: 3}
+  maxHealth: 100
+  staggerDamage: 40
+  staggerTime: 0.35
+  staggerCooldown: 0.9
+  moveSpeed: 4.2
+  runs: 1
+  turnSpeed: 540
+  damage: 40
+  attackRange: 1.5
+  attackWindup: 0.5
+  attackDuration: 1.1
+  tearInterval: 1.3
+  vaultTime: 0.9
+  scale: 1
