@@ -115,6 +115,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Prone",
+                    "type": "Button",
+                    "id": "c87c8342-0e22-4a22-81c1-ff4b76390b2d",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Jump",
                     "type": "Button",
                     "id": "3dee5494-2585-4beb-b20d-55d50dcee9c2",
@@ -411,6 +420,17 @@
                 },
                 {
                     "name": "",
+                    "id": "ddd7a78d-3628-4cb3-abb2-cd6dbdee9318",
+                    "path": "<Keyboard>/z",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Prone",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "4819e923-74d6-4ebd-b1b8-193cfc829daf",
                     "path": "<Keyboard>/leftCtrl",
                     "interactions": "",
@@ -428,6 +448,17 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Crouch",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8932fab2-74b1-4c56-a794-eb5488e80f9d",
+                    "path": "<Gamepad>/dpad/down",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Prone",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

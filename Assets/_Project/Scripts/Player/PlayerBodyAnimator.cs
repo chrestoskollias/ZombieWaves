@@ -1,0 +1,141 @@
+using UnityEngine;
+
+namespace ZombieWaves.Player
+{
+    /// <summary>
+    /// Drives the soldier body's Animator from the motor and health state:
+    /// walk/run blend while upright, and drop to prone, prone idle/crawl and getting up.
+    /// Downed players use the same prone pose and crawl.
+    /// It only reads gameplay state, so a remote player's body can be driven the same way.
+    /// </summary>
+    public class PlayerBodyAnimator : MonoBehaviour
+    {
+        public enum BodyState { Upright, GoingDown, Low, GettingUp }
+
+        [SerializeField] private Animator animator;
+        [SerializeField] private PlayerMotor motor;
+        [SerializeField] private PlayerHealth health;
+        [Tooltip("The local player only sees the body's shadow (first person). Remote players see it fully.")]
+        [SerializeField] private bool firstPersonOwner = true;
+        [Tooltip("How long the body takes to drop when knocked down (no motor transition then).")]
+        [SerializeField] private float downedFallTime = 0.8f;
+        [SerializeField] private float reviveGetUpTime = 1.0f;
+
+        public const string LocomotionState = "Locomotion";
+        public const string ProneDownState = "ProneDown";
+        public const string ProneMoveState = "ProneMove";
+        public const string ProneUpState = "ProneUp";
+
+        private static readonly int MoveXId = Animator.StringToHash("MoveX");
+        private static readonly int MoveZId = Animator.StringToHash("MoveZ");
+        private static readonly int TransitionSpeedId = Animator.StringToHash("TransitionSpeed");
+        private static readonly int CrawlBlendId = Animator.StringToHash("CrawlBlend");
+        private static readonly int CrawlSpeedId = Animator.StringToHash("CrawlSpeed");
+
+        private float downClipLength = 2.27f, upClipLength = 3.07f, crawlClipSpeed = 0.5f;
+        private float stateEnd;
+        private Renderer[] renderers;
+        private bool thirdPersonVisible;
+
+        public BodyState State { get; private set; } = BodyState.Upright;
+        public Animator Animator => animator;
+
+        /// <summary>Shows the full body to the local player (third-person debug view).</summary>
+        public bool ThirdPersonVisible
+        {
+            get => thirdPersonVisible;
+            set { thirdPersonVisible = value; ApplyVisibility(); }
+        }
+
+        private void Awake()
+        {
+            if (motor == null) motor = GetComponent<PlayerMotor>();
+            if (health == null) health = GetComponent<PlayerHealth>();
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                renderers = animator.GetComponentsInChildren<Renderer>(true);
+                // read real clip lengths so the body finishes its move when the camera does
+                if (animator.runtimeAnimatorController != null)
+                    foreach (var clip in animator.runtimeAnimatorController.animationClips)
+                    {
+                        if (clip.name == "ProneDown") downClipLength = clip.length;
+                        else if (clip.name == "ProneUp") upClipLength = clip.length;
+                        else if (clip.name == "ProneCrawl" && clip.averageSpeed.magnitude > 0.05f) crawlClipSpeed = clip.averageSpeed.magnitude;
+                    }
+            }
+            ApplyVisibility();
+        }
+
+        private void ApplyVisibility()
+        {
+            if (renderers == null) return;
+            var mode = firstPersonOwner && !thirdPersonVisible
+                ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+                : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in renderers) if (r != null) r.shadowCastingMode = mode;
+        }
+
+        private void Update()
+        {
+            if (animator == null || motor == null || animator.runtimeAnimatorController == null) return;
+
+            bool downed = health != null && health.State != PlayerHealth.LifeState.Alive;
+            bool wantLow = motor.IsProne || downed;
+            float now = Time.time;
+
+            switch (State)
+            {
+                case BodyState.Upright:
+                case BodyState.GettingUp:
+                    if (wantLow)
+                    {
+                        float d = motor.IsProne && motor.IsChangingStance ? motor.StanceChangeRemaining : downedFallTime;
+                        Play(ProneDownState, d, downClipLength);
+                        State = BodyState.GoingDown;
+                        stateEnd = now + d;
+                    }
+                    else if (State == BodyState.GettingUp && now >= stateEnd)
+                    {
+                        animator.CrossFadeInFixedTime(LocomotionState, 0.2f);
+                        State = BodyState.Upright;
+                    }
+                    break;
+
+                case BodyState.GoingDown:
+                case BodyState.Low:
+                    if (!wantLow)
+                    {
+                        float d = motor.IsChangingStance ? motor.StanceChangeRemaining : reviveGetUpTime;
+                        Play(ProneUpState, d, upClipLength);
+                        State = BodyState.GettingUp;
+                        stateEnd = now + d;
+                    }
+                    else if (State == BodyState.GoingDown && now >= stateEnd)
+                    {
+                        animator.CrossFadeInFixedTime(ProneMoveState, 0.2f);
+                        State = BodyState.Low;
+                    }
+                    break;
+            }
+
+            // movement relative to where the body faces, in m/s
+            Vector3 v = transform.InverseTransformDirection(motor.Velocity);
+            animator.SetFloat(MoveXId, v.x, 0.1f, Time.deltaTime);
+            animator.SetFloat(MoveZId, v.z, 0.1f, Time.deltaTime);
+
+            // prone: blend idle -> crawl, and play the crawl at the speed we actually move (backwards when reversing)
+            float planar = new Vector2(v.x, v.z).magnitude;
+            animator.SetFloat(CrawlBlendId, Mathf.Clamp01(planar / 0.25f), 0.1f, Time.deltaTime);
+            float crawlRate = planar > 0.05f ? Mathf.Clamp(planar / crawlClipSpeed, 0.5f, 3f) : 1f;
+            if (v.z < -0.05f) crawlRate = -crawlRate;
+            animator.SetFloat(CrawlSpeedId, crawlRate);
+        }
+
+        private void Play(string state, float duration, float clipLength)
+        {
+            animator.SetFloat(TransitionSpeedId, clipLength / Mathf.Max(0.1f, duration));
+            animator.CrossFadeInFixedTime(state, 0.12f);
+        }
+    }
+}

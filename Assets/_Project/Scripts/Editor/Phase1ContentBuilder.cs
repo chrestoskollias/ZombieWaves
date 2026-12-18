@@ -39,6 +39,7 @@ namespace ZombieWaves.EditorTools
             ProjectLayers.Ensure();
             BuildMaterials();
             BuildWeapons();
+            PlayerBodyBuilder.Build();
             PlayerPrefabBuilder.BuildPrefab();
             PlayerPrefabBuilder.PlaceInArena();
             BuildTestContent();
@@ -74,7 +75,7 @@ namespace ZombieWaves.EditorTools
             var energy = LitMat(GunMatFolder + "/M_Gun_ArcEnergy.mat", new Color(0.3f, 0.85f, 1f), 0.8f, 0f);
             energy.EnableKeyword("_EMISSION");
             energy.SetColor("_EmissionColor", new Color(0.3f, 0.85f, 1f) * 3f);
-            energy.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            energy.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
             EditorUtility.SetDirty(energy);
             M["GunEnergy"] = energy;
 

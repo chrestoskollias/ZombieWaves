@@ -23,6 +23,8 @@ namespace ZombieWaves.Input
         public int SelectSlot;      // -1 = none, 0 or 1 = pick that slot
         public bool SprintHeld;
         public bool CrouchPressed;  // toggles crouch
+        public bool CrouchHeld;     // holding crouch drops to prone
+        public bool PronePressed;   // toggles prone
         public bool JumpPressed;
         public bool PausePressed;
     }

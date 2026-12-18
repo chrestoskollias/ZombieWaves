@@ -25,7 +25,25 @@ namespace ZombieWaves.UI
         private CanvasGroup crossGroup;
         private CanvasGroup hitGroup;
         private Image[] hitBars = new Image[4];
-        private Text ammoText, weaponText, statusText, promptText, centerText;
+        private Text magText, reserveText, weaponText, statusText, promptText, centerText;
+        private RectTransform pipRow;
+        private Image[] pips;
+        private Image magBarBack, magBarFill;
+        private CanvasGroup reloadGroup;
+        private Image reloadFill;
+        private const int MaxPips = 40;          // magazines bigger than this show a bar instead
+        private static readonly Color AmmoWhite = new Color(0.95f, 0.95f, 0.95f);
+        private static readonly Color AmmoLow = new Color(1f, 0.3f, 0.25f);
+        private static readonly Color PipSpent = new Color(1f, 1f, 1f, 0.15f);
+
+        // read-only view of what the HUD shows (used by the automated play test)
+        public string MagazineShown => magText != null ? magText.text : "";
+        public string ReserveShown => reserveText != null ? reserveText.text : "";
+        public string StatusShown => statusText != null ? statusText.text : "";
+        public bool ReloadWheelVisible => reloadGroup != null && reloadGroup.alpha > 0.5f;
+        public float ReloadWheelFill => reloadFill != null ? reloadFill.fillAmount : 0f;
+        public int PipsLit { get; private set; }
+        public int PipsShown { get; private set; }
         private Image healthFill, holdFill, holdBack, downedTint, damageFlash;
         private float hitUntil, damageUntil;
         private Font font;
@@ -78,19 +96,8 @@ namespace ZombieWaves.UI
             crossBars[3].anchoredPosition = new Vector2(gap + 7f, 0f);
             hitGroup.alpha = Time.time < hitUntil ? 1f : 0f;
 
-            // ---- ammo
-            if (w != null)
-            {
-                ammoText.text = $"<size=44>{w.AmmoInMagazine}</size>  / {w.ReserveAmmo}";
-                weaponText.text = w.Definition.displayName.ToUpperInvariant();
-                string status = "";
-                if (weapons.IsReloading) status = "RELOADING";
-                else if (w.IsEmpty) status = "NO AMMO";
-                else if (w.AmmoInMagazine == 0) status = "PRESS R TO RELOAD";
-                else if (w.AmmoInMagazine <= Mathf.Max(1, w.Definition.magazineSize / 4)) status = "LOW AMMO";
-                statusText.text = status;
-            }
-            else { ammoText.text = ""; weaponText.text = ""; statusText.text = ""; }
+            // ---- ammo panel (bottom right) and reload wheel
+            UpdateAmmo(w);
 
             // ---- health
             if (playerHealth != null)
@@ -117,6 +124,67 @@ namespace ZombieWaves.UI
             if (player != null && player.Paused) center = "PAUSED\n<size=22>Press Esc to resume</size>";
             centerText.text = center;
             downedTint.color = new Color(0.5f, 0f, 0f, downed ? 0.35f : 0f);
+        }
+
+        private void UpdateAmmo(WeaponInstance w)
+        {
+            ammoPanel.SetActive(w != null);
+            if (w == null)
+            {
+                statusText.text = "";
+                reloadGroup.alpha = 0f;
+                PipsLit = PipsShown = 0;
+                return;
+            }
+
+            var def = w.Definition;
+            bool low = w.AmmoInMagazine <= Mathf.Max(1, def.magazineSize / 4);
+            weaponText.text = def.displayName.ToUpperInvariant();
+            magText.text = w.AmmoInMagazine.ToString();
+            magText.color = low ? AmmoLow : AmmoWhite;
+            reserveText.text = "/ " + w.ReserveAmmo;
+            reserveText.color = w.ReserveAmmo == 0 ? AmmoLow : new Color(0.8f, 0.8f, 0.8f);
+
+            // one bullet icon per round in the magazine; a bar for big magazines (LMG)
+            int size = def.magazineSize;
+            bool usePips = size <= MaxPips;
+            magBarBack.enabled = magBarFill.enabled = !usePips;
+            PipsShown = usePips ? size : 0;
+            PipsLit = usePips ? Mathf.Min(w.AmmoInMagazine, size) : 0;
+            for (int i = 0; i < pips.Length; i++)
+            {
+                bool shown = usePips && i < size;
+                pips[i].enabled = shown;
+                if (!shown) continue;
+                // index 0 is the right-most icon; rounds are spent from the left
+                bool lit = i < w.AmmoInMagazine;
+                pips[i].color = lit ? (low ? AmmoLow : AmmoWhite) : PipSpent;
+            }
+            if (!usePips)
+            {
+                magBarFill.fillAmount = size > 0 ? (float)w.AmmoInMagazine / size : 0f;
+                magBarFill.color = low ? AmmoLow : AmmoWhite;
+            }
+
+            // reload wheel replaces the "reloading" text
+            bool reloading = weapons.IsReloading;
+            reloadGroup.alpha = reloading ? 1f : 0f;
+            if (reloading)
+            {
+                float t = weapons.ReloadProgress;
+                // shotguns load shell by shell: the wheel shows how full the tube is
+                if (def.reloadOneAtATime && size > 0) t = Mathf.Clamp01((w.AmmoInMagazine + t) / size);
+                reloadFill.fillAmount = t;
+            }
+
+            string status = "";
+            if (!reloading)
+            {
+                if (w.IsEmpty) status = "NO AMMO";
+                else if (w.AmmoInMagazine == 0) status = "PRESS R TO RELOAD";
+                else if (low) status = "LOW AMMO";
+            }
+            statusText.text = status;
         }
 
         // ------------------------------------------------------------------ building the UI
@@ -156,11 +224,50 @@ namespace ZombieWaves.UI
             }
             hitGroup.alpha = 0f;
 
-            // ammo (bottom right)
-            ammoText = MakeText("Ammo", root, new Vector2(1f, 0f), new Vector2(-60f, 70f), new Vector2(400f, 60f), 26, TextAnchor.LowerRight);
-            weaponText = MakeText("Weapon", root, new Vector2(1f, 0f), new Vector2(-60f, 125f), new Vector2(400f, 30f), 20, TextAnchor.LowerRight);
+            // ammo panel (bottom right): weapon name, rounds in magazine / reserve, one icon per round
+            var BR = new Vector2(1f, 0f);
+            var panelImg = MakeImage("AmmoPanel", root, BR, BR, new Vector2(-40f, 40f), new Vector2(380f, 140f), new Color(0f, 0f, 0f, 0.45f));
+            var panel = panelImg.rectTransform;
+            panel.pivot = BR;
+            ammoPanel = panel.gameObject;
+            weaponText = MakeText("Weapon", panel, BR, new Vector2(-18f, 104f), new Vector2(340f, 26f), 20, TextAnchor.LowerRight);
+            weaponText.color = new Color(0.85f, 0.85f, 0.85f);
+            reserveText = MakeText("Reserve", panel, BR, new Vector2(-18f, 40f), new Vector2(120f, 34f), 26, TextAnchor.LowerRight);
+            magText = MakeText("Magazine", panel, BR, new Vector2(-112f, 34f), new Vector2(160f, 64f), 58, TextAnchor.LowerRight);
+            magText.fontStyle = FontStyle.Bold;
+
+            pipRow = MakeRect("Rounds", panel, BR, BR, new Vector2(-18f, 14f), new Vector2(344f, 16f));
+            pipRow.pivot = BR;
+            pips = new Image[MaxPips];
+            for (int i = 0; i < MaxPips; i++)
+            {
+                // right-to-left, 40 icons fit in 344 px (5 px wide + 3.6 px gap)
+                pips[i] = MakeImage("Round" + i, pipRow, BR, BR, new Vector2(-i * 8.6f, 0f), new Vector2(5f, 16f), AmmoWhite);
+                pips[i].rectTransform.pivot = BR;
+            }
+            magBarBack = MakeImage("MagBarBack", pipRow, BR, BR, Vector2.zero, new Vector2(344f, 8f), new Color(1f, 1f, 1f, 0.15f));
+            magBarBack.rectTransform.pivot = BR;
+            magBarFill = MakeImage("MagBarFill", pipRow, BR, BR, Vector2.zero, new Vector2(344f, 8f), AmmoWhite);
+            magBarFill.rectTransform.pivot = BR;
+            MakeFilled(magBarFill);
+            magBarFill.fillOrigin = 1; // empties from the left, like the icons
+
             statusText = MakeText("Status", root, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(500f, 30f), 20, TextAnchor.MiddleCenter);
             statusText.color = new Color(1f, 0.8f, 0.3f);
+
+            // reload wheel (just below the crosshair)
+            var wheel = MakeRect("ReloadWheel", root, Half, Half, new Vector2(0f, -80f), new Vector2(56f, 56f));
+            reloadGroup = wheel.gameObject.AddComponent<CanvasGroup>();
+            var wheelBack = MakeImage("Track", wheel, Half, Half, Vector2.zero, new Vector2(56f, 56f), new Color(0f, 0f, 0f, 0.55f));
+            wheelBack.sprite = RingSprite();
+            reloadFill = MakeImage("Fill", wheel, Half, Half, Vector2.zero, new Vector2(56f, 56f), new Color(1f, 0.85f, 0.3f));
+            reloadFill.sprite = RingSprite();
+            reloadFill.type = Image.Type.Filled;
+            reloadFill.fillMethod = Image.FillMethod.Radial360;
+            reloadFill.fillOrigin = (int)Image.Origin360.Top;
+            reloadFill.fillClockwise = true;
+            reloadFill.fillAmount = 0f;
+            reloadGroup.alpha = 0f;
 
             // health (bottom left)
             MakeImage("HealthBack", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(210f, 80f), new Vector2(300f, 14f), new Color(0f, 0f, 0f, 0.5f));
@@ -177,6 +284,29 @@ namespace ZombieWaves.UI
         }
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);
+        private GameObject ammoPanel;
+
+        private static Sprite ringSprite;
+        /// <summary>A smooth white ring made in code, so the HUD needs no texture asset.</summary>
+        private static Sprite RingSprite()
+        {
+            if (ringSprite != null) return ringSprite;
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            float outer = n * 0.5f - 1f, inner = outer * 0.72f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n * 0.5f, n * 0.5f));
+                    float a = Mathf.Clamp01(outer - d + 0.5f) * Mathf.Clamp01(d - inner + 0.5f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            ringSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            return ringSprite;
+        }
 
         private static void MakeFilled(Image img)
         {

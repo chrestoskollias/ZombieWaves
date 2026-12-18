@@ -142,9 +142,10 @@ namespace ZombieWaves.EditorTools
     /// <summary>Hook for later Phase 1 steps to add their components to the player prefab.</summary>
     public static partial class PlayerPrefabExtensions
     {
-        public static void Apply(GameObject root) { ApplyWeapons(root); ApplyHealth(root); ApplyInteraction(root); }
+        public static void Apply(GameObject root) { ApplyWeapons(root); ApplyHealth(root); ApplyInteraction(root); ApplyBody(root); }
         static partial void ApplyWeapons(GameObject root);
         static partial void ApplyHealth(GameObject root);
         static partial void ApplyInteraction(GameObject root);
+        static partial void ApplyBody(GameObject root);
     }
 }

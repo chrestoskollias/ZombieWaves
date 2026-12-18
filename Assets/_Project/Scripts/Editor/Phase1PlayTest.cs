@@ -60,7 +60,7 @@ namespace ZombieWaves.EditorTools
     {
         private PlayerController player;
         private PlayerInputFrame frame;
-        private bool pulseCrouch, pulseJump, pulseFire, pulseReload, pulseSwitch, pulseInteract;
+        private bool pulseCrouch, pulseProne, pulseJump, pulseFire, pulseReload, pulseSwitch, pulseInteract;
         private int pulseSlot = -1;
         private readonly StringBuilder report = new StringBuilder();
         private int passed, failed;
@@ -72,6 +72,7 @@ namespace ZombieWaves.EditorTools
             f.SelectSlot = frame.SelectSlot;
             if (pulseCrouch) { f.CrouchPressed = true; pulseCrouch = false; }
             if (pulseJump) { f.JumpPressed = true; pulseJump = false; }
+            if (pulseProne) { f.PronePressed = true; pulseProne = false; }
             if (pulseFire) { f.FirePressed = true; f.FireHeld = true; pulseFire = false; }
             if (pulseReload) { f.ReloadPressed = true; pulseReload = false; }
             if (pulseSwitch) { f.SwitchPressed = true; pulseSwitch = false; }
@@ -154,11 +155,102 @@ namespace ZombieWaves.EditorTools
             Check("Debris blocks the front door", player.transform.position.z > 0.3f, $"z {player.transform.position.z:F2}");
             frame.Move = Vector2.zero;
 
+            yield return ProneTests();
             yield return WeaponTests();
             yield return InteractionTests();
             yield return HealthTests();
 
             Finish();
+        }
+
+        // ------------------------------------------------------------------ prone
+        private IEnumerator ProneTests()
+        {
+            var motor = player.Motor;
+            var cc = player.GetComponent<CharacterController>();
+            var body = player.GetComponent<PlayerBodyAnimator>();
+            var weapons = player.GetComponent<WeaponController>();
+            Transform pivot = player.Look.Camera.transform.parent;
+            yield return Place(new Vector3(-4f, 0.05f, 6f), 180f);
+            yield return Wait(0.6f);
+            float standSpread = weapons != null ? weapons.CurrentSpread : 0f;
+
+            pulseProne = true;
+            yield return Wait(0.15f);
+            Check("Prone key starts dropping to prone", motor.IsProne && motor.IsChangingStance, $"prone {motor.IsProne}, changing {motor.IsChangingStance}");
+            Vector3 p0 = player.transform.position;
+            frame.Move = Vector2.up;
+            yield return Wait(0.3f);
+            frame.Move = Vector2.zero;
+            Check("Can't move while dropping to prone", Vector3.Distance(p0, player.transform.position) < 0.05f, $"moved {Vector3.Distance(p0, player.transform.position):F2} m");
+            Check("Body plays the drop-to-prone animation", body != null && body.State == PlayerBodyAnimator.BodyState.GoingDown
+                  && body.Animator.GetCurrentAnimatorStateInfo(0).IsName(PlayerBodyAnimator.ProneDownState)
+                  || body != null && body.Animator.GetNextAnimatorStateInfo(0).IsName(PlayerBodyAnimator.ProneDownState),
+                  body == null ? "no body" : $"state {body.State}");
+            yield return Wait(motor.GoProneTime);
+            Check("Prone lowers the camera and capsule", Mathf.Abs(pivot.localPosition.y - 0.3f) < 0.05f && Mathf.Abs(cc.height - 0.7f) < 0.05f,
+                  $"eye {pivot.localPosition.y:F2}, height {cc.height:F2}");
+            yield return Wait(0.3f);
+            Check("Body lies prone (prone idle/crawl animation)", body != null && body.State == PlayerBodyAnimator.BodyState.Low
+                  && body.Animator.GetCurrentAnimatorStateInfo(0).IsName(PlayerBodyAnimator.ProneMoveState),
+                  body == null ? "no body" : $"state {body.State}");
+            Check("Aim is steadier prone", weapons == null || weapons.CurrentSpread < standSpread * 0.8f, weapons == null ? "" : $"spread {standSpread:F2} -> {weapons.CurrentSpread:F2}");
+
+            frame.Move = Vector2.up;
+            yield return Wait(1.0f);
+            float expected = motor.ProneSpeed * motor.WeaponSpeedMultiplier;
+            Check("Crawl speed while prone", Mathf.Abs(motor.HorizontalSpeed - expected) < 0.1f, $"speed {motor.HorizontalSpeed:F2} (expected {expected:F2})");
+            Check("Body crawls forward while moving", body != null && body.Animator.GetFloat("CrawlBlend") > 0.8f && body.Animator.GetFloat("CrawlSpeed") > 0f,
+                  body == null ? "no body" : $"blend {body.Animator.GetFloat("CrawlBlend"):F2}, rate {body.Animator.GetFloat("CrawlSpeed"):F2}");
+            frame.Move = Vector2.down;
+            yield return Wait(0.6f);
+            Check("Body crawls backward when reversing", body != null && body.Animator.GetFloat("CrawlSpeed") < 0f, body == null ? "no body" : $"rate {body.Animator.GetFloat("CrawlSpeed"):F2}");
+            frame.Move = Vector2.zero;
+            yield return Wait(0.3f);
+
+            pulseJump = true;
+            yield return Wait(0.15f);
+            Check("Jump gets up from prone (no jump)", !motor.IsProne && motor.IsChangingStance && motor.IsGrounded, $"prone {motor.IsProne}, changing {motor.IsChangingStance}");
+            Check("Body plays the get-up animation", body != null && body.State == PlayerBodyAnimator.BodyState.GettingUp, body == null ? "no body" : $"state {body.State}");
+            yield return Wait(motor.GetUpTime + 0.4f);
+            Check("Standing again after getting up", motor.Stance == Stance.Standing && Mathf.Abs(cc.height - 1.8f) < 0.05f && Mathf.Abs(pivot.localPosition.y - 1.65f) < 0.05f,
+                  $"stance {motor.Stance}, height {cc.height:F2}, eye {pivot.localPosition.y:F2}");
+            Check("Body back to walk/run animations", body != null && body.State == PlayerBodyAnimator.BodyState.Upright
+                  && body.Animator.GetCurrentAnimatorStateInfo(0).IsName(PlayerBodyAnimator.LocomotionState), body == null ? "no body" : $"state {body.State}");
+
+            // hold crouch to go prone (crouches first, then drops)
+            pulseCrouch = true; frame.CrouchHeld = true;
+            yield return Wait(0.6f);
+            frame.CrouchHeld = false;
+            Check("Holding crouch drops to prone", motor.IsProne, $"stance {motor.Stance}");
+            yield return Wait(motor.GoProneTime);
+            pulseCrouch = true;
+            yield return Wait(motor.GetUpTime + 0.3f);
+            Check("Crouch from prone gets up to a crouch", motor.Stance == Stance.Crouching && Mathf.Abs(cc.height - 1.1f) < 0.05f, $"stance {motor.Stance}, height {cc.height:F2}");
+            pulseProne = true;
+            yield return Wait(motor.GoProneTime + 0.2f);
+            pulseProne = true;
+            yield return Wait(motor.GetUpTime + 0.3f);
+            Check("Prone key again stands up", motor.Stance == Stance.Standing, $"stance {motor.Stance}");
+
+            // no room to stand: lying under something low you can only crouch... or stay down
+            var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slab.name = "~TestLowCeiling";
+            slab.transform.position = new Vector3(-4f, 1.0f, 3.5f);
+            slab.transform.localScale = new Vector3(2f, 0.1f, 2f);
+            yield return Place(new Vector3(-4f, 0.05f, 6f), 180f);
+            pulseProne = true;
+            yield return Wait(motor.GoProneTime + 0.2f);
+            player.Motor.Teleport(new Vector3(-4f, 0.05f, 3.5f), Quaternion.Euler(0f, 180f, 0f));
+            yield return Wait(0.2f);
+            pulseProne = true;
+            yield return Wait(motor.GetUpTime + 0.3f);
+            Check("Can't stand up under a low ceiling", motor.IsProne, $"stance {motor.Stance}");
+            Object.Destroy(slab);
+            yield return Wait(0.1f);
+            pulseProne = true;
+            yield return Wait(motor.GetUpTime + 0.4f);
+            Check("Stands once there is room", motor.Stance == Stance.Standing, $"stance {motor.Stance}");
         }
 
         // ------------------------------------------------------------------ weapons (steps 5 and 6)
@@ -190,6 +282,11 @@ namespace ZombieWaves.EditorTools
             yield return Wait(0.3f);
             Check("Pistol body shot does 40 damage", Mathf.Approximately(hA.Current, 160f), $"dummy health {hA.Current}");
             Check("Firing uses one round", weapons.Current.AmmoInMagazine == 7, $"magazine {weapons.Current.AmmoInMagazine}");
+            var hud = player.GetComponent<ZombieWaves.UI.PlayerHUD>();
+            Check("HUD bottom right shows rounds left (7 / 80)", hud != null && hud.MagazineShown == "7" && hud.ReserveShown == "/ 80",
+                  hud == null ? "no HUD" : $"shows '{hud.MagazineShown}' '{hud.ReserveShown}'");
+            Check("HUD shows one bullet icon per round (7 of 8 lit)", hud != null && hud.PipsShown == 8 && hud.PipsLit == 7,
+                  hud == null ? "no HUD" : $"{hud.PipsLit} of {hud.PipsShown} lit");
 
             frame.AimHeld = true; // aim down sights so the small head is hit reliably
             yield return Wait(0.3f);
@@ -207,7 +304,14 @@ namespace ZombieWaves.EditorTools
             pulseReload = true;
             yield return Wait(0.2f);
             Check("Reload starts", weapons.IsReloading, $"reloading {weapons.IsReloading}");
-            yield return Wait(1.6f);
+            Check("Reload wheel shows instead of 'Reloading' text", hud.ReloadWheelVisible && hud.StatusShown == "",
+                  $"wheel {hud.ReloadWheelVisible}, text '{hud.StatusShown}'");
+            float fillEarly = hud.ReloadWheelFill;
+            yield return Wait(0.6f);
+            float fillMid = hud.ReloadWheelFill;
+            Check("Reload wheel fills as the reload progresses", fillMid > fillEarly + 0.2f && fillMid < 0.9f, $"fill {fillEarly:F2} -> {fillMid:F2}");
+            yield return Wait(1.0f);
+            Check("Reload wheel hides when done", !hud.ReloadWheelVisible && hud.MagazineShown == "8", $"wheel {hud.ReloadWheelVisible}, shows '{hud.MagazineShown}'");
             Check("Reload fills the magazine from reserve (8 / 76)", weapons.Current.AmmoInMagazine == 8 && weapons.Current.ReserveAmmo == 76,
                   $"{weapons.Current.AmmoInMagazine}/{weapons.Current.ReserveAmmo}");
             yield return Wait(3f); // dummy stands back up

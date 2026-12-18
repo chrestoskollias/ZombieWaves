@@ -136,16 +136,18 @@ namespace ZombieWaves.Weapons
 
             // ---------- aim down sights
             bool sprinting = motor != null && motor.IsSprinting;
-            bool wantAim = input.AimHeld && !sprinting && !IsSwitching;
+            bool wantAim = input.AimHeld && !sprinting && !IsSwitching && !(motor != null && motor.IsChangingStance);
             float adsRate = dt / Mathf.Max(0.01f, def.adsTime);
             AimAmount = Mathf.MoveTowards(AimAmount, wantAim ? 1f : 0f, adsRate);
 
             // ---------- spread
             bloom = Mathf.MoveTowards(bloom, 0f, bloomRecovery * dt);
             float moveFactor = motor != null ? Mathf.Clamp01(motor.HorizontalSpeed / 4.5f) : 0f;
-            CurrentSpread = Mathf.Lerp(def.hipSpread, def.adsSpread, AimAmount)
+            // steadier when low: crouched 85%, prone 65%
+            float stanceFactor = motor == null ? 1f : motor.IsProne ? 0.65f : motor.IsCrouching ? 0.85f : 1f;
+            CurrentSpread = (Mathf.Lerp(def.hipSpread, def.adsSpread, AimAmount)
                             + def.moveSpread * moveFactor * (1f - 0.7f * AimAmount)
-                            + bloom * (1f - 0.6f * AimAmount);
+                            + bloom * (1f - 0.6f * AimAmount)) * stanceFactor;
 
             // ---------- trigger
             bool wantFire = false;
@@ -165,7 +167,8 @@ namespace ZombieWaves.Weapons
             }
 
             bool shotgunInterrupt = IsReloading && def.reloadOneAtATime && w.AmmoInMagazine > 0;
-            bool canFire = !IsSwitching && !sprinting && now >= nextFireTime && (!IsReloading || shotgunInterrupt);
+            bool changingStance = motor != null && motor.IsChangingStance; // can't shoot while dropping prone or getting up
+            bool canFire = !IsSwitching && !sprinting && !changingStance && now >= nextFireTime && (!IsReloading || shotgunInterrupt);
             if (wantFire && canFire)
             {
                 if (w.AmmoInMagazine > 0)

@@ -4,10 +4,12 @@ using ZombieWaves.Input;
 namespace ZombieWaves.Player
 {
     /// <summary>
-    /// Moves the player with a CharacterController: walk, sprint, crouch, jump, gravity.
+    /// Moves the player with a CharacterController: walk, sprint, crouch, prone, jump, gravity.
     /// It only reads a <see cref="PlayerInputFrame"/>, so later the same code can run
     /// on the host for a remote player's input.
     /// </summary>
+    public enum Stance { Standing, Crouching, Prone }
+
     [RequireComponent(typeof(CharacterController))]
     public class PlayerMotor : MonoBehaviour
     {
@@ -15,6 +17,7 @@ namespace ZombieWaves.Player
         [SerializeField] private float walkSpeed = 4.5f;
         [SerializeField] private float sprintSpeed = 7.0f;
         [SerializeField] private float crouchSpeed = 2.2f;
+        [SerializeField] private float proneSpeed = 0.9f;
         [SerializeField] private float downedSpeed = 0.9f;
         [Tooltip("Speed multiplier while aiming down sights.")]
         [SerializeField] private float adsSpeedMultiplier = 0.6f;
@@ -28,11 +31,21 @@ namespace ZombieWaves.Player
         [Header("Height")]
         [SerializeField] private float standHeight = 1.8f;
         [SerializeField] private float crouchHeight = 1.1f;
+        [SerializeField] private float proneHeight = 0.7f;
         [SerializeField] private float downedHeight = 0.7f;
         [SerializeField] private float standEyeHeight = 1.65f;
         [SerializeField] private float crouchEyeHeight = 0.95f;
+        [SerializeField] private float proneEyeHeight = 0.3f;
         [SerializeField] private float downedEyeHeight = 0.5f;
         [SerializeField] private float heightChangeSpeed = 8f;
+
+        [Header("Prone")]
+        [Tooltip("Seconds to drop from standing or crouching to prone. No moving or shooting meanwhile.")]
+        [SerializeField] private float goProneTime = 0.9f;
+        [Tooltip("Seconds to get up from prone.")]
+        [SerializeField] private float getUpTime = 1.0f;
+        [Tooltip("Holding crouch this long drops to prone (like pressing the prone key).")]
+        [SerializeField] private float holdCrouchToProneTime = 0.4f;
         [SerializeField] private Transform cameraPivot;
 
         private CharacterController controller;
@@ -40,8 +53,27 @@ namespace ZombieWaves.Player
         private float verticalVelocity;
         private float currentHeight;
 
+        // stance change (dropping prone / getting up) eases the camera and capsule
+        private float transitionStart, transitionDuration;
+        private float heightFrom, eyeFrom;
+        private float crouchHoldTimer;
+        private bool crouchHoldUsed;
+
         public bool IsGrounded { get; private set; }
-        public bool IsCrouching { get; private set; }
+        public Stance Stance { get; private set; } = Stance.Standing;
+        public bool IsCrouching => Stance == Stance.Crouching;
+        public bool IsProne => Stance == Stance.Prone;
+        /// <summary>True while dropping to prone or getting up from it.</summary>
+        public bool IsChangingStance => transitionDuration > 0f && Time.time < transitionStart + transitionDuration;
+        /// <summary>0..1 through the current stance change (1 when none).</summary>
+        /// <summary>Seconds left in the current stance change (0 when none).</summary>
+        public float StanceChangeRemaining => IsChangingStance ? transitionStart + transitionDuration - Time.time : 0f;
+        public float GoProneTime => goProneTime;
+        public float GetUpTime => getUpTime;
+        public float ProneSpeed => proneSpeed;
+        public float StanceChangeProgress => transitionDuration > 0f ? Mathf.Clamp01((Time.time - transitionStart) / transitionDuration) : 1f;
+        /// <summary>Raised when the stance changes (old, new). The body animator listens to this.</summary>
+        public event System.Action<Stance, Stance> StanceChanged;
         public bool IsSprinting { get; private set; }
         public bool IsMoving => horizontalVelocity.sqrMagnitude > 0.25f;
         public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;
@@ -65,25 +97,67 @@ namespace ZombieWaves.Player
         {
             IsGrounded = controller.isGrounded;
 
-            // --- crouch toggle (needs headroom to stand back up)
-            if (Downed) IsCrouching = false;
-            else if (input.CrouchPressed)
+            // --- stance: crouch toggle, prone toggle, hold crouch for prone (getting up needs headroom)
+            if (Downed)
             {
-                if (IsCrouching) { if (CanStandUp()) IsCrouching = false; }
-                else IsCrouching = true;
+                if (Stance != Stance.Standing) SetStance(Stance.Standing, 0f);
+                crouchHoldTimer = 0f; crouchHoldUsed = false;
+            }
+            else
+            {
+                bool consumedJump = false;
+                if (!IsChangingStance)
+                {
+                    if (input.PronePressed)
+                    {
+                        if (IsProne) TryRise(Stance.Standing); else GoProne();
+                    }
+                    else if (input.CrouchPressed)
+                    {
+                        if (IsProne) TryRise(Stance.Crouching);
+                        else if (IsCrouching) { if (HasHeadroom(standHeight)) SetStance(Stance.Standing, 0f); }
+                        else SetStance(Stance.Crouching, 0f);
+                    }
+                    else if (input.JumpPressed && IsProne)
+                    {
+                        TryRise(Stance.Standing);
+                        consumedJump = true;
+                    }
+                }
+                else if (input.JumpPressed) consumedJump = true;
+
+                // holding crouch drops to prone
+                if (input.CrouchHeld)
+                {
+                    crouchHoldTimer += dt;
+                    if (!crouchHoldUsed && crouchHoldTimer >= holdCrouchToProneTime && !IsProne && !IsChangingStance)
+                    {
+                        GoProne();
+                        crouchHoldUsed = true;
+                    }
+                }
+                else { crouchHoldTimer = 0f; crouchHoldUsed = false; }
+
+                if (consumedJump) jumpBlockedThisFrame = true;
             }
 
-            // --- sprint: forward only, not while crouched / aiming / downed
+            // --- sprint: forward only, not while crouched / prone / aiming / downed
             bool wantsSprint = input.SprintHeld && input.Move.y > 0.1f && !AimingDownSights && !Downed;
-            if (wantsSprint && IsCrouching && CanStandUp()) IsCrouching = false;
-            IsSprinting = wantsSprint && !IsCrouching && IsGrounded;
+            if (wantsSprint && !IsChangingStance)
+            {
+                if (IsCrouching && HasHeadroom(standHeight)) SetStance(Stance.Standing, 0f);
+                else if (IsProne) TryRise(Stance.Standing);
+            }
+            IsSprinting = wantsSprint && Stance == Stance.Standing && IsGrounded && !IsChangingStance;
 
             float speed = Downed ? downedSpeed
+                        : IsProne ? proneSpeed
                         : IsCrouching ? crouchSpeed
                         : IsSprinting ? sprintSpeed
                         : walkSpeed;
             if (AimingDownSights) speed *= adsSpeedMultiplier;
             speed *= WeaponSpeedMultiplier;
+            if (IsChangingStance) speed = 0f; // the body is busy going down or getting up
 
             // --- horizontal movement relative to where the body faces
             Vector3 wish = transform.right * input.Move.x + transform.forward * input.Move.y;
@@ -93,21 +167,32 @@ namespace ZombieWaves.Player
 
             // --- jump and gravity
             if (IsGrounded && verticalVelocity < 0f) verticalVelocity = -2f; // keeps us stuck to slopes/stairs
-            if (input.JumpPressed && IsGrounded && !IsCrouching && !Downed)
+            if (input.JumpPressed && !jumpBlockedThisFrame && IsGrounded && Stance == Stance.Standing && !IsChangingStance && !Downed)
                 verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
+            jumpBlockedThisFrame = false;
             verticalVelocity += gravity * dt;
 
             CollisionFlags flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;
             IsGrounded = controller.isGrounded;
 
-            // --- smooth height change
-            float targetHeight = Downed ? downedHeight : IsCrouching ? crouchHeight : standHeight;
-            float targetEye = Downed ? downedEyeHeight : IsCrouching ? crouchEyeHeight : standEyeHeight;
-            currentHeight = Mathf.MoveTowards(currentHeight, targetHeight, heightChangeSpeed * dt);
-            float eye = cameraPivot != null
-                ? Mathf.Lerp(cameraPivot.localPosition.y, targetEye, 1f - Mathf.Exp(-heightChangeSpeed * dt))
-                : targetEye;
+            // --- height change: eased over the prone transition, quick for crouch
+            float targetHeight = Downed ? downedHeight : HeightFor(Stance);
+            float targetEye = Downed ? downedEyeHeight : EyeFor(Stance);
+            float eye;
+            if (IsChangingStance)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, StanceChangeProgress);
+                currentHeight = Mathf.Lerp(heightFrom, targetHeight, t);
+                eye = Mathf.Lerp(eyeFrom, targetEye, t);
+            }
+            else
+            {
+                currentHeight = Mathf.MoveTowards(currentHeight, targetHeight, heightChangeSpeed * dt);
+                eye = cameraPivot != null
+                    ? Mathf.Lerp(cameraPivot.localPosition.y, targetEye, 1f - Mathf.Exp(-heightChangeSpeed * dt))
+                    : targetEye;
+            }
             ApplyHeight(currentHeight, eye);
         }
 
@@ -121,11 +206,41 @@ namespace ZombieWaves.Player
             verticalVelocity = 0f;
         }
 
-        private bool CanStandUp()
+        private bool jumpBlockedThisFrame;
+
+        private float HeightFor(Stance s) => s == Stance.Prone ? proneHeight : s == Stance.Crouching ? crouchHeight : standHeight;
+        private float EyeFor(Stance s) => s == Stance.Prone ? proneEyeHeight : s == Stance.Crouching ? crouchEyeHeight : standEyeHeight;
+
+        private void GoProne()
+        {
+            if (!IsGrounded || IsProne) return;
+            SetStance(Stance.Prone, goProneTime);
+        }
+
+        /// <summary>Get up from prone to the wanted stance, or to crouch if there is no room to stand.</summary>
+        private void TryRise(Stance target)
+        {
+            if (HasHeadroom(HeightFor(target))) SetStance(target, getUpTime);
+            else if (target == Stance.Standing && HasHeadroom(crouchHeight)) SetStance(Stance.Crouching, getUpTime);
+        }
+
+        private void SetStance(Stance next, float duration)
+        {
+            if (next == Stance) return;
+            var previous = Stance;
+            Stance = next;
+            transitionStart = Time.time;
+            transitionDuration = duration;
+            heightFrom = currentHeight;
+            eyeFrom = cameraPivot != null ? cameraPivot.localPosition.y : EyeFor(previous);
+            StanceChanged?.Invoke(previous, next);
+        }
+
+        private bool HasHeadroom(float height)
         {
             float radius = controller.radius * 0.95f;
             Vector3 bottom = transform.position + Vector3.up * (currentHeight - radius);
-            float distance = standHeight - currentHeight + 0.05f;
+            float distance = height - currentHeight + 0.05f;
             if (distance <= 0f) return true;
             int mask = ~(1 << gameObject.layer);
             return !Physics.SphereCast(bottom, radius, Vector3.up, out _, distance, mask, QueryTriggerInteraction.Ignore);
