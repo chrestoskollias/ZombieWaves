@@ -345,6 +345,16 @@ namespace ZombieWaves.EditorTools
             inside.SetParent(bar, false);
             inside.localPosition = new Vector3(0f, -sillBase.y + insideFloorY, -1.0f);
 
+            // Trigger on the inside: standing here (and looking at the window) shows the repair prompt.
+            var zone = new GameObject("InteractZone");
+            zone.layer = ProjectLayers.Layer("Interactable");
+            zone.transform.SetParent(bar, false);
+            zone.transform.localPosition = new Vector3(0f, -sillBase.y + insideFloorY + 1.1f, -0.8f);
+            var zoneBox = zone.AddComponent<BoxCollider>();
+            zoneBox.isTrigger = true;
+            zoneBox.size = new Vector3(2.2f, 2.2f, 1.6f);
+            IgnoreForNavMesh(zone); // triggers must not block zombies
+
             bar.gameObject.AddComponent<Barricade>().area = area;
         }
 
