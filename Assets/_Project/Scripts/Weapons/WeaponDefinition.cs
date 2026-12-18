@@ -1,0 +1,94 @@
+using UnityEngine;
+
+namespace ZombieWaves.Weapons
+{
+    public enum WeaponClass { Pistol, SMG, Shotgun, AssaultRifle, LMG, Special }
+    public enum FireMode { SemiAuto, FullAuto, Burst }
+    public enum SpecialEffect { None, ChainLightning }
+
+    /// <summary>
+    /// All the numbers that make one gun feel the way it does.
+    /// Create new guns with Assets > Create > ZombieWaves > Weapon Definition.
+    /// </summary>
+    [CreateAssetMenu(menuName = "ZombieWaves/Weapon Definition", fileName = "WPN_New")]
+    public class WeaponDefinition : ScriptableObject
+    {
+        [Header("Identity")]
+        public string weaponId = "new_weapon";
+        public string displayName = "New Weapon";
+        public WeaponClass weaponClass = WeaponClass.Pistol;
+        [Tooltip("Price for a wall-buy (used in a later phase).")]
+        public int pointsCost = 500;
+
+        [Header("Firing")]
+        public FireMode fireMode = FireMode.SemiAuto;
+        public float roundsPerMinute = 400f;
+        [Tooltip("Shots per trigger pull in Burst mode.")]
+        public int burstCount = 3;
+        public int pelletsPerShot = 1;
+
+        [Header("Damage")]
+        public float damage = 40f;
+        public float headshotMultiplier = 2f;
+        public float range = 80f;
+        [Tooltip("Damage starts dropping at this distance (m).")]
+        public float falloffStart = 30f;
+        [Tooltip("Damage is at its minimum from this distance (m).")]
+        public float falloffEnd = 60f;
+        [Range(0f, 1f)] public float minDamageMultiplier = 0.6f;
+        [Tooltip("How many enemies one bullet can pass through.")]
+        public int penetration = 1;
+
+        [Header("Ammo")]
+        public int magazineSize = 8;
+        public int maxReserveAmmo = 80;
+        public float reloadTime = 1.6f;
+        [Tooltip("Shotgun style: load one round at a time; reloadTime is per round.")]
+        public bool reloadOneAtATime;
+
+        [Header("Accuracy (cone half-angle, degrees)")]
+        public float hipSpread = 2f;
+        public float adsSpread = 0.3f;
+        [Tooltip("Extra spread while moving.")]
+        public float moveSpread = 1.5f;
+
+        [Header("Recoil (degrees per shot)")]
+        public float recoilUp = 1f;
+        public float recoilSide = 0.3f;
+        [Range(0f, 1f)] public float adsRecoilMultiplier = 0.6f;
+
+        [Header("Handling")]
+        public float adsFieldOfView = 60f;
+        [Tooltip("Seconds to go from hip to fully aimed.")]
+        public float adsTime = 0.18f;
+        [Tooltip("1 = normal move speed.")]
+        public float moveSpeedMultiplier = 1f;
+        [Range(0.1f, 1f)] public float adsSensitivityMultiplier = 0.7f;
+        public float equipTime = 0.45f;
+
+        [Header("Special")]
+        public SpecialEffect special = SpecialEffect.None;
+        public int chainTargets = 4;
+        public float chainRadius = 6f;
+        [Range(0f, 1f)] public float chainDamageFalloff = 0.7f;
+
+        [Header("Presentation")]
+        public GameObject viewmodelPrefab;
+        [Tooltip("Gun position relative to the camera when not aiming.")]
+        public Vector3 hipOffset = new Vector3(0.16f, -0.17f, 0.38f);
+        [Tooltip("Gun position relative to the camera when aiming (sights centred).")]
+        public Vector3 adsOffset = new Vector3(0f, -0.09f, 0.26f);
+        public Color tracerColor = new Color(1f, 0.85f, 0.5f);
+        public AudioClip fireSound;
+        public AudioClip reloadSound;
+
+        public float SecondsPerShot => 60f / Mathf.Max(1f, roundsPerMinute);
+
+        public float DamageAtDistance(float distance)
+        {
+            if (distance <= falloffStart) return damage;
+            float t = Mathf.InverseLerp(falloffStart, Mathf.Max(falloffStart + 0.01f, falloffEnd), distance);
+            return damage * Mathf.Lerp(1f, minDamageMultiplier, t);
+        }
+    }
+}

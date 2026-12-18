@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_ArcCaster
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: arc_caster
+  displayName: Arc Caster
+  weaponClass: 5
+  pointsCost: 5000
+  fireMode: 0
+  roundsPerMinute: 110
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 160
+  headshotMultiplier: 1.5
+  range: 60
+  falloffStart: 60
+  falloffEnd: 60
+  minDamageMultiplier: 1
+  penetration: 1
+  magazineSize: 12
+  maxReserveAmmo: 48
+  reloadTime: 2.8
+  reloadOneAtATime: 0
+  hipSpread: 0.6
+  adsSpread: 0.15
+  moveSpread: 0.4
+  recoilUp: 2.2
+  recoilSide: 0.4
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 56
+  adsTime: 0.25
+  moveSpeedMultiplier: 0.9
+  adsSensitivityMultiplier: 0.7
+  equipTime: 0.6
+  special: 1
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  viewmodelPrefab: {fileID: 4674998832526715145, guid: 32b36cc2ebb132f468006afb7b957a52, type: 3}
+  hipOffset: {x: 0.15, y: -0.16, z: 0.36}
+  adsOffset: {x: 0, y: -0.05, z: 0.22}
+  tracerColor: {r: 0.5, g: 0.9, b: 1, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

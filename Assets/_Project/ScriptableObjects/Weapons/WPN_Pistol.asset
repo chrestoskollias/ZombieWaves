@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_Pistol
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: pistol
+  displayName: Service Pistol
+  weaponClass: 0
+  pointsCost: 500
+  fireMode: 0
+  roundsPerMinute: 420
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 40
+  headshotMultiplier: 2.5
+  range: 60
+  falloffStart: 15
+  falloffEnd: 40
+  minDamageMultiplier: 0.6
+  penetration: 1
+  magazineSize: 8
+  maxReserveAmmo: 80
+  reloadTime: 1.5
+  reloadOneAtATime: 0
+  hipSpread: 1.5
+  adsSpread: 0.25
+  moveSpread: 1.2
+  recoilUp: 1.4
+  recoilSide: 0.35
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 62
+  adsTime: 0.14
+  moveSpeedMultiplier: 1
+  adsSensitivityMultiplier: 0.7
+  equipTime: 0.35
+  special: 0
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  viewmodelPrefab: {fileID: 7906424859507995874, guid: d198c2d3238f9d3479ecf7b9a9c526e4, type: 3}
+  hipOffset: {x: 0.14, y: -0.15, z: 0.32}
+  adsOffset: {x: 0, y: -0.035, z: 0.24}
+  tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

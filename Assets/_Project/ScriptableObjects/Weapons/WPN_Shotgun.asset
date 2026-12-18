@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_Shotgun
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: shotgun
+  displayName: Riot Pump
+  weaponClass: 2
+  pointsCost: 1500
+  fireMode: 0
+  roundsPerMinute: 75
+  burstCount: 3
+  pelletsPerShot: 8
+  damage: 28
+  headshotMultiplier: 1.5
+  range: 30
+  falloffStart: 6
+  falloffEnd: 18
+  minDamageMultiplier: 0.25
+  penetration: 2
+  magazineSize: 6
+  maxReserveAmmo: 48
+  reloadTime: 0.5
+  reloadOneAtATime: 1
+  hipSpread: 5
+  adsSpread: 3.5
+  moveSpread: 0.5
+  recoilUp: 4.5
+  recoilSide: 1
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 64
+  adsTime: 0.22
+  moveSpeedMultiplier: 0.95
+  adsSensitivityMultiplier: 0.7
+  equipTime: 0.5
+  special: 0
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  viewmodelPrefab: {fileID: 8524069020796934113, guid: 3527d4681b8ad58469c36680300aeee8, type: 3}
+  hipOffset: {x: 0.15, y: -0.16, z: 0.34}
+  adsOffset: {x: 0, y: -0.036, z: 0.2}
+  tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}
