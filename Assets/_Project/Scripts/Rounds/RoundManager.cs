@@ -150,6 +150,8 @@ namespace ZombieWaves.Rounds
                 var ph = PlayerHealth.All[i];
                 if (ph == null) continue;
                 ph.Revive();
+                var perks = ph.GetComponent<PlayerPerks>();
+                if (perks != null) perks.ClearAll(); // back to normal health
                 ph.Health.SetMax(ph.Health.Max, true);
                 var inv = ph.GetComponent<WeaponInventory>();
                 if (inv != null) inv.ResetToStartingWeapons();

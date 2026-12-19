@@ -58,6 +58,20 @@ namespace ZombieWaves.UI
         // revive system: own bleed-out bar, spectator text, markers over downed teammates
         private Image bleedBack, bleedFill;
         private Text spectateText;
+        private PlayerPerks perks;
+        private readonly Image[] perkIcons = new Image[PlayerPerks.MaxPerks];
+        private readonly Text[] perkLabels = new Text[PlayerPerks.MaxPerks];
+        /// <summary>The perk icons as drawn, e.g. "IH,QH" (for tests).</summary>
+        public string PerksShown
+        {
+            get
+            {
+                var parts = new List<string>();
+                for (int i = 0; i < perkIcons.Length; i++)
+                    if (perkIcons[i] != null && perkIcons[i].enabled) parts.Add(perkLabels[i].text);
+                return string.Join(",", parts);
+            }
+        }
         private PlayerSpectator spectator;
         private readonly List<RectTransform> markers = new List<RectTransform>();
         private readonly List<Image> markerFills = new List<Image>();
@@ -79,6 +93,7 @@ namespace ZombieWaves.UI
             if (interactor == null) interactor = GetComponent<PlayerInteractor>();
             if (points == null) points = GetComponent<PlayerPoints>();
             spectator = GetComponent<PlayerSpectator>();
+            perks = GetComponent<PlayerPerks>();
             if (rounds == null) rounds = FindAnyObjectByType<RoundManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
@@ -176,6 +191,18 @@ namespace ZombieWaves.UI
                 float left = pointsGainUntil - Time.time;
                 pointsGainText.text = left > 0f ? "+" + pointsGainTotal : "";
                 pointsGainText.color = new Color(1f, 0.85f, 0.3f, Mathf.Clamp01(left / 0.4f));
+            }
+
+            // ---- perk icons (right of the points), in the order bought
+            for (int i = 0; i < perkIcons.Length; i++)
+            {
+                bool show = perks != null && i < perks.Count && !dead;
+                perkIcons[i].enabled = show;
+                perkLabels[i].enabled = show;
+                if (!show) continue;
+                var pk = perks.Owned[i];
+                perkIcons[i].color = PlayerPerks.PerkColor(pk);
+                perkLabels[i].text = PlayerPerks.Short(pk);
             }
 
             // ---- prompt
@@ -454,6 +481,16 @@ namespace ZombieWaves.UI
             pointsText.fontStyle = FontStyle.Bold;
             pointsText.color = new Color(1f, 0.85f, 0.3f);
             pointsGainText = MakeText("PointsGain", root, Vector2.zero, new Vector2(210f, 152f), new Vector2(300f, 30f), 22, TextAnchor.MiddleLeft);
+
+            // perk icons (to the right of the health bar and points)
+            for (int i = 0; i < perkIcons.Length; i++)
+            {
+                var pos = new Vector2(404f + i * 58f, 100f);
+                perkIcons[i] = MakeImage("Perk" + i, root, Vector2.zero, Vector2.zero, pos, new Vector2(48f, 48f), Color.white);
+                perkLabels[i] = MakeText("PerkLabel" + i, root, Vector2.zero, pos, new Vector2(48f, 48f), 22, TextAnchor.MiddleCenter);
+                perkLabels[i].fontStyle = FontStyle.Bold;
+                perkIcons[i].enabled = perkLabels[i].enabled = false;
+            }
 
             // round number (above the points), round banner, game over screen
             roundText = MakeText("Round", root, Vector2.zero, new Vector2(210f, 220f), new Vector2(300f, 90f), 84, TextAnchor.MiddleLeft);

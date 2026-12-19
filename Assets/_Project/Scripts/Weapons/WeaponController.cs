@@ -70,6 +70,11 @@ namespace ZombieWaves.Weapons
         public event Action DryFired;
 
         private float nextFireTime;
+        /// <summary>Perks: 2 = reloads take half the time.</summary>
+        public float ReloadSpeedMultiplier { get; set; } = 1f;
+        /// <summary>Perks: 1.33 = a third more shots per second.</summary>
+        public float FireRateMultiplier { get; set; } = 1f;
+        private float ReloadTime(WeaponDefinition def) => def.reloadTime / Mathf.Max(0.1f, ReloadSpeedMultiplier);
         private int burstRemaining;
         private bool semiQueued;
         private float reloadEndTime, reloadDuration;
@@ -136,7 +141,7 @@ namespace ZombieWaves.Weapons
                 if (def.reloadOneAtATime)
                 {
                     w.Reload(1);
-                    if (w.CanReload) { reloadEndTime = now + def.reloadTime; reloadDuration = def.reloadTime; }
+                    if (w.CanReload) { reloadDuration = ReloadTime(def); reloadEndTime = now + reloadDuration; }
                     else FinishReload(w);
                 }
                 else
@@ -226,7 +231,7 @@ namespace ZombieWaves.Weapons
         {
             var def = w.Definition;
             w.AmmoInMagazine--;
-            nextFireTime = Time.time + def.SecondsPerShot;
+            nextFireTime = Time.time + def.SecondsPerShot / Mathf.Max(0.1f, FireRateMultiplier);
 
             Vector3 origin = aimOrigin != null ? aimOrigin.position : transform.position + Vector3.up * 1.6f;
             Vector3 forward = aimOrigin != null ? aimOrigin.forward : transform.forward;
@@ -372,7 +377,7 @@ namespace ZombieWaves.Weapons
         private void StartReload(WeaponInstance w)
         {
             IsReloading = true;
-            reloadDuration = w.Definition.reloadTime;
+            reloadDuration = ReloadTime(w.Definition);
             reloadEndTime = Time.time + reloadDuration;
             ReloadStarted?.Invoke(w);
         }

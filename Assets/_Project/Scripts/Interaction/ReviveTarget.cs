@@ -99,7 +99,11 @@ namespace ZombieWaves.Interaction
                 Reviver = player;
                 progress = 0f;
             }
-            else progress += Mathf.Min(now - lastTick, 0.1f);
+            else
+            {
+                var perks = player.GetComponent<PlayerPerks>();
+                progress += Mathf.Min(now - lastTick, 0.1f) * (perks != null ? perks.ReviveSpeedMultiplier : 1f);
+            }
             lastTick = now;
             health.HoldBleedOut();
 

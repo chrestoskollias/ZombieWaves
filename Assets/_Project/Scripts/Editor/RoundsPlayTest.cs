@@ -201,6 +201,7 @@ namespace ZombieWaves.EditorTools
             float wait = Time.time - t0;
             Check("10 s break, then round 2 starts by itself", rounds.Round == 2 && rounds.CurrentPhase == RoundManager.Phase.Active && wait > 9.5f && wait < 10.6f, $"round {rounds.Round} after {wait:F1} s");
             Check("Round 2 has more zombies (9)", rounds.ZombiesThisRound == 9, $"{rounds.ZombiesThisRound}");
+            yield return null; // the HUD redraws on its next Update
             Check("HUD shows round 2", hud.RoundShown == "2", $"'{hud.RoundShown}'");
         }
 
