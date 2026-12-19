@@ -84,6 +84,10 @@ namespace ZombieWaves.EditorTools
             yield return null;
             yield return null;
 
+            // This test drives zombies itself: switch the round system off for it.
+            var roundManager = FindAnyObjectByType<ZombieWaves.Rounds.RoundManager>();
+            if (roundManager != null) roundManager.StopRounds();
+
             player = FindAnyObjectByType<PlayerController>();
             spawner = FindAnyObjectByType<ZombieSpawner>();
             testSpawner = FindAnyObjectByType<ZombieTestSpawner>();

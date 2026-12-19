@@ -374,6 +374,11 @@ namespace ZombieWaves.EditorTools
             so.FindProperty("prewarmPerType").intValue = 12;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var rounds = go.AddComponent<ZombieWaves.Rounds.RoundManager>();
+            var rso = new SerializedObject(rounds);
+            rso.FindProperty("spawner").objectReferenceValue = spawner;
+            rso.ApplyModifiedPropertiesWithoutUndo();
+
             var test = go.AddComponent<ZombieTestSpawner>();
             var tso = new SerializedObject(test);
             tso.FindProperty("spawner").objectReferenceValue = spawner;

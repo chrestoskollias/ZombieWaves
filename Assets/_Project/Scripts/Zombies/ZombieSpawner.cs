@@ -78,7 +78,7 @@ namespace ZombieWaves.Zombies
             return null;
         }
 
-        public ZombieController Spawn(ZombieDefinition type, Vector3 position, Quaternion rotation, float healthMultiplier = 1f)
+        public ZombieController Spawn(ZombieDefinition type, Vector3 position, Quaternion rotation, float healthMultiplier = 1f, float speedMultiplier = 1f)
         {
             if (type == null || type.prefab == null) return null;
             var stack = GetStack(type);
@@ -87,14 +87,14 @@ namespace ZombieWaves.Zombies
             if (z.gameObject.scene != gameObject.scene)
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(z.gameObject, gameObject.scene);
             z.gameObject.SetActive(true);
-            z.Init(type, this, position, rotation, healthMultiplier);
+            z.Init(type, this, position, rotation, healthMultiplier, speedMultiplier);
             active.Add(z);
             Spawned?.Invoke(z);
             return z;
         }
 
         /// <summary>Spawns at one of the zombie spawn points (optionally only those in the given areas).</summary>
-        public ZombieController SpawnAtRandomPoint(ZombieDefinition type, ICollection<string> areas = null, float healthMultiplier = 1f)
+        public ZombieController SpawnAtRandomPoint(ZombieDefinition type, ICollection<string> areas = null, float healthMultiplier = 1f, float speedMultiplier = 1f)
         {
             SpawnPoint chosen = null;
             int seen = 0;
@@ -106,7 +106,7 @@ namespace ZombieWaves.Zombies
             }
             if (chosen == null) return null;
             Vector2 jitter = UnityEngine.Random.insideUnitCircle * 1.5f;
-            return Spawn(type, chosen.transform.position + new Vector3(jitter.x, 0f, jitter.y), chosen.transform.rotation, healthMultiplier);
+            return Spawn(type, chosen.transform.position + new Vector3(jitter.x, 0f, jitter.y), chosen.transform.rotation, healthMultiplier, speedMultiplier);
         }
 
         internal void NotifyKilled(ZombieController z, DamageInfo info)

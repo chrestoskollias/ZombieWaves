@@ -92,6 +92,13 @@ namespace ZombieWaves.Level
 
         public void TearAllBoards() { while (TryTearBoard()) { } }
 
+        /// <summary>New game: every board back up at once, no points.</summary>
+        public void RepairAllInstant()
+        {
+            while (RepairOne(null)) { }
+            for (int i = 0; i < boards.Length; i++) { boards[i].localPosition = boardHomePos[i]; boards[i].localRotation = boardHomeRot[i]; animStart[i] = -999f; }
+        }
+
         private bool RepairOne(PlayerController by)
         {
             for (int i = 0; i < boards.Length; i++)

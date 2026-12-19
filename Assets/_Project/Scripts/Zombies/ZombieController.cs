@@ -89,6 +89,8 @@ namespace ZombieWaves.Zombies
         public bool IsDead => state == State.Dead || state == State.Inactive;
         public int BoardsTorn { get; private set; }
         public int AttacksLanded { get; private set; }
+        /// <summary>Ground speed for this life (the type's speed times the round's speed-up).</summary>
+        public float MoveSpeed { get; private set; }
 
         /// <summary>Raised when this zombie dies: (zombie, killing blow).</summary>
         public event Action<ZombieController, DamageInfo> Killed;
@@ -118,7 +120,7 @@ namespace ZombieWaves.Zombies
         // ================================================================== lifecycle
 
         /// <summary>Called by the spawner each time this zombie is taken from the pool.</summary>
-        public void Init(ZombieDefinition definition, ZombieSpawner owner, Vector3 position, Quaternion rotation, float healthMultiplier = 1f)
+        public void Init(ZombieDefinition definition, ZombieSpawner owner, Vector3 position, Quaternion rotation, float healthMultiplier = 1f, float speedMultiplier = 1f)
         {
             def = definition;
             spawner = owner;
@@ -131,9 +133,10 @@ namespace ZombieWaves.Zombies
             foreach (var c in colliders) if (c != null) c.enabled = true;
 
             agent.enabled = true;
-            agent.speed = def.moveSpeed;
+            MoveSpeed = def.moveSpeed * Mathf.Max(0.1f, speedMultiplier);
+            agent.speed = MoveSpeed;
             agent.angularSpeed = def.turnSpeed * 2f;
-            agent.acceleration = Mathf.Max(8f, def.moveSpeed * 6f);
+            agent.acceleration = Mathf.Max(8f, MoveSpeed * 6f);
             agent.avoidancePriority = UnityEngine.Random.Range(30, 70);
             agent.autoBraking = true;
             if (NavMesh.SamplePosition(position, out var hit, 3f, NavMesh.AllAreas)) agent.Warp(hit.position);
@@ -213,7 +216,7 @@ namespace ZombieWaves.Zombies
             if (animator == null || !animator.isActiveAndEnabled) return;
             float speed = agent.enabled ? new Vector2(agent.velocity.x, agent.velocity.z).magnitude : 0f;
             float clipSpeed = def.runs ? runClipSpeed : walkClipSpeed;
-            float move = Mathf.Clamp01(speed / Mathf.Max(0.1f, def.moveSpeed * 0.5f));
+            float move = Mathf.Clamp01(speed / Mathf.Max(0.1f, MoveSpeed * 0.5f));
             animator.SetFloat(MoveBlendId, move, 0.12f, Time.deltaTime);
             float rate = speed > 0.05f ? Mathf.Clamp(speed / Mathf.Max(0.1f, clipSpeed), 0.5f, 2.5f) : 1f;
             animator.SetFloat(LocoRateId, Mathf.Lerp(1f, rate, move));

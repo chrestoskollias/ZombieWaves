@@ -69,6 +69,15 @@ namespace ZombieWaves.Weapons
 
         public bool SwitchToOther() => HasOtherWeapon && Select(OtherSlot);
 
+        /// <summary>Back to the loadout a new game starts with (full ammo).</summary>
+        public void ResetToStartingWeapons()
+        {
+            for (int i = 0; i < SlotCount; i++)
+                slots[i] = i < startingWeapons.Count && startingWeapons[i] != null ? new WeaponInstance(startingWeapons[i]) : null;
+            CurrentSlot = 0;
+            Changed?.Invoke();
+        }
+
         public void RefillAllReserve()
         {
             foreach (var w in slots) w?.RefillReserve();

@@ -94,6 +94,10 @@ namespace ZombieWaves.EditorTools
             }
             yield return null;
 
+            // This test drives zombies itself: switch the round system off for it.
+            var roundManager = FindAnyObjectByType<ZombieWaves.Rounds.RoundManager>();
+            if (roundManager != null) roundManager.StopRounds();
+
             player = FindAnyObjectByType<PlayerController>();
             if (player == null) { Fail("Player exists in scene", "no PlayerController found"); Finish(); yield break; }
             var cc = player.GetComponent<CharacterController>();

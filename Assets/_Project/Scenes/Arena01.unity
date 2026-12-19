@@ -1958,6 +1958,95 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 141567131}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &154255106
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 154255110}
+  - component: {fileID: 154255109}
+  - component: {fileID: 154255108}
+  - component: {fileID: 154255107}
+  m_Layer: 0
+  m_Name: Zombies
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &154255107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 154255106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69fd126cb53918e4cb76a16d1632649e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieTestSpawner
+  spawner: {fileID: 154255109}
+  hordeSize: 30
+  runnerShare: 0.25
+  bruteShare: 0.15
+  spawnInterval: 0.15
+  showOverlay: 1
+--- !u!114 &154255108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 154255106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87540f0d012d25f4aa6666c89924877b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Rounds.RoundManager
+  spawner: {fileID: 154255109}
+  activeAreas:
+  - StartRoom
+  - Room2
+  startOnPlay: 1
+  firstRoundDelay: 5
+  intermission: 10
+  stuckTime: 30
+--- !u!114 &154255109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 154255106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86a2b74ae92bfad4dbba6c2523b4ddae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieSpawner
+  types:
+  - {fileID: 11400000, guid: 89f0697b652324844ba4f93821309ebc, type: 2}
+  - {fileID: 11400000, guid: 4ae1214b56ea9ac429f41759ab317e9b, type: 2}
+  - {fileID: 11400000, guid: 7c00cb3b8c3855a49bf0d56e757263c0, type: 2}
+  prewarmPerType: 12
+--- !u!4 &154255110
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 154255106}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &156020613
 GameObject:
   m_ObjectHideFlags: 0
@@ -4598,74 +4687,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 338830206}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &345802600
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 345802603}
-  - component: {fileID: 345802602}
-  - component: {fileID: 345802601}
-  m_Layer: 0
-  m_Name: Zombies
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &345802601
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 345802600}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 69fd126cb53918e4cb76a16d1632649e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieTestSpawner
-  spawner: {fileID: 345802602}
-  hordeSize: 30
-  runnerShare: 0.25
-  bruteShare: 0.15
-  spawnInterval: 0.15
-  showOverlay: 1
---- !u!114 &345802602
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 345802600}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 86a2b74ae92bfad4dbba6c2523b4ddae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieSpawner
-  types:
-  - {fileID: 11400000, guid: 89f0697b652324844ba4f93821309ebc, type: 2}
-  - {fileID: 11400000, guid: 4ae1214b56ea9ac429f41759ab317e9b, type: 2}
-  - {fileID: 11400000, guid: 7c00cb3b8c3855a49bf0d56e757263c0, type: 2}
-  prewarmPerType: 12
---- !u!4 &345802603
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 345802600}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &362357399
 GameObject:
   m_ObjectHideFlags: 0
@@ -6422,6 +6443,10 @@ PrefabInstance:
     - target: {fileID: 210399774491438989, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7099524935573101418, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
+      propertyPath: m_ClearFlags
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 7873884483258748770, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
       propertyPath: m_Name
@@ -27869,4 +27894,4 @@ SceneRoots:
   - {fileID: 1063614232}
   - {fileID: 566838616}
   - {fileID: 247265451}
-  - {fileID: 345802603}
+  - {fileID: 154255110}

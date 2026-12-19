@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using ZombieWaves.Combat;
 using ZombieWaves.Interaction;
 using ZombieWaves.Player;
+using ZombieWaves.Rounds;
 using ZombieWaves.Weapons;
 
 namespace ZombieWaves.UI
@@ -20,6 +21,7 @@ namespace ZombieWaves.UI
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private PlayerInteractor interactor;
         [SerializeField] private PlayerPoints points;
+        [SerializeField] private RoundManager rounds;
 
         private Canvas canvas;
         private RectTransform[] crossBars = new RectTransform[4];
@@ -27,6 +29,10 @@ namespace ZombieWaves.UI
         private CanvasGroup hitGroup;
         private Image[] hitBars = new Image[4];
         private Text magText, reserveText, weaponText, statusText, promptText, centerText, pointsText, pointsGainText;
+        private Text roundText, bannerText, gameOverText;
+        private Image gameOverBack;
+        private string bannerMessage;
+        private float bannerUntil;
         private float pointsGainUntil;
         private int pointsGainTotal;
         private RectTransform pipRow;
@@ -58,18 +64,40 @@ namespace ZombieWaves.UI
             if (playerHealth == null) playerHealth = GetComponent<PlayerHealth>();
             if (interactor == null) interactor = GetComponent<PlayerInteractor>();
             if (points == null) points = GetComponent<PlayerPoints>();
+            if (rounds == null) rounds = FindAnyObjectByType<RoundManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
             if (points != null) points.Changed += OnPointsChanged;
             if (weapons != null) weapons.Hit += OnHit;
             if (playerHealth != null) playerHealth.Health.Damaged += OnDamaged;
+            if (rounds != null)
+            {
+                rounds.RoundStarted += OnRoundStarted;
+                rounds.RoundCleared += OnRoundCleared;
+            }
         }
+
+        private void OnRoundStarted(int round) => ShowBanner("ROUND " + round, 3f);
+        private void OnRoundCleared(int round) => ShowBanner("ROUND " + round + " SURVIVED", 3f);
+
+        private void ShowBanner(string message, float seconds)
+        {
+            bannerMessage = message;
+            bannerUntil = Time.time + seconds;
+        }
+
+        // read-only view of the round display (used by the automated play test)
+        public string RoundShown => roundText != null ? roundText.text : null;
+        public string BannerShown => bannerText != null ? bannerText.text : null;
+        public bool GameOverVisible => gameOverText != null && gameOverText.enabled;
+        public string GameOverShown => GameOverVisible ? gameOverText.text : null;
 
         private void OnDestroy()
         {
             if (weapons != null) weapons.Hit -= OnHit;
             if (points != null) points.Changed -= OnPointsChanged;
             if (playerHealth != null && playerHealth.Health != null) playerHealth.Health.Damaged -= OnDamaged;
+            if (rounds != null) { rounds.RoundStarted -= OnRoundStarted; rounds.RoundCleared -= OnRoundCleared; }
             if (canvas != null) Destroy(canvas.gameObject);
         }
 
@@ -102,7 +130,8 @@ namespace ZombieWaves.UI
             // ---- crosshair
             float aim = weapons != null ? weapons.AimAmount : 0f;
             bool sprint = player != null && player.Motor.IsSprinting;
-            crossGroup.alpha = Mathf.MoveTowards(crossGroup.alpha, (aim > 0.5f || sprint || w == null) ? 0f : 1f, Time.deltaTime * 10f);
+            bool hideCross = aim > 0.5f || sprint || w == null || (rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver);
+            crossGroup.alpha = Mathf.MoveTowards(crossGroup.alpha, hideCross ? 0f : 1f, Time.deltaTime * 10f);
             float spread = weapons != null ? weapons.CurrentSpread : 1f;
             float fov = player != null && player.Look.Camera != null ? player.Look.Camera.fieldOfView : 75f;
             float gap = Mathf.Tan(spread * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * (Screen.height * 0.5f);
@@ -148,8 +177,47 @@ namespace ZombieWaves.UI
             else if (playerHealth != null && playerHealth.State == PlayerHealth.LifeState.Dead)
                 center = "YOU BLED OUT";
             if (player != null && player.Paused) center = "PAUSED\n<size=22>Press Esc to resume</size>";
-            centerText.text = center;
-            downedTint.color = new Color(0.5f, 0f, 0f, downed ? 0.35f : 0f);
+            bool gameOver = rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver;
+            centerText.text = gameOver ? "" : center;
+            downedTint.color = new Color(0.5f, 0f, 0f, downed && !gameOver ? 0.35f : 0f);
+
+            UpdateRounds(gameOver);
+        }
+
+        private void UpdateRounds(bool gameOver)
+        {
+            if (rounds == null)
+            {
+                roundText.text = ""; bannerText.text = "";
+                gameOverText.enabled = false; gameOverBack.enabled = false;
+                return;
+            }
+            // Round number, big and red, bottom left above the points
+            roundText.text = rounds.Round > 0 ? rounds.Round.ToString() : "";
+
+            string banner = "";
+            if (rounds.CurrentPhase == RoundManager.Phase.Starting)
+                banner = "GET READY\n<size=26>Round 1 starts in " + Mathf.CeilToInt(rounds.PhaseTimeLeft) + "</size>";
+            else if (Time.time < bannerUntil)
+                banner = bannerMessage;
+            else if (rounds.CurrentPhase == RoundManager.Phase.Intermission)
+                banner = "<size=26>Round " + (rounds.Round + 1) + " starts in " + Mathf.CeilToInt(rounds.PhaseTimeLeft) + "</size>";
+            bannerText.text = gameOver ? "" : banner;
+
+            gameOverText.enabled = gameOver;
+            gameOverBack.enabled = gameOver;
+            if (gameOver)
+            {
+                int kills = points != null ? points.Kills : 0;
+                int pts = points != null ? points.Points : 0;
+                // Base size is small so blank lines stay small; each line sets its own size.
+                gameOverText.text = "<size=76>GAME OVER</size>\n"
+                    + "<size=40><color=#EEEEEE>You reached round " + rounds.LastGameRound + "</color></size>\n"
+                    + "<color=#CCCCCC>Kills: " + kills + "      Points: " + pts + "</color>\n"
+                    + "<color=#CCCCCC>Best: round " + rounds.BestRound + "</color>\n"
+                    + "\n"
+                    + "<color=#FFD95A>Press Enter to play again</color>";
+            }
         }
 
         private void UpdateAmmo(WeaponInstance w)
@@ -306,6 +374,14 @@ namespace ZombieWaves.UI
             pointsText.color = new Color(1f, 0.85f, 0.3f);
             pointsGainText = MakeText("PointsGain", root, Vector2.zero, new Vector2(210f, 152f), new Vector2(300f, 30f), 22, TextAnchor.MiddleLeft);
 
+            // round number (above the points), round banner, game over screen
+            roundText = MakeText("Round", root, Vector2.zero, new Vector2(210f, 220f), new Vector2(300f, 90f), 84, TextAnchor.MiddleLeft);
+            roundText.fontStyle = FontStyle.Bold;
+            roundText.color = new Color(0.78f, 0.06f, 0.04f);
+            bannerText = MakeText("RoundBanner", root, Half, new Vector2(0f, 250f), new Vector2(900f, 120f), 60, TextAnchor.MiddleCenter);
+            bannerText.fontStyle = FontStyle.Bold;
+            bannerText.color = new Color(0.85f, 0.1f, 0.06f);
+
             // interact prompt
             promptText = MakeText("Prompt", root, Half, new Vector2(0f, -150f), new Vector2(800f, 40f), 24, TextAnchor.MiddleCenter);
             holdBack = MakeImage("HoldBack", root, Half, Half, new Vector2(0f, -180f), new Vector2(220f, 8f), new Color(0f, 0f, 0f, 0.6f));
@@ -313,6 +389,13 @@ namespace ZombieWaves.UI
             MakeFilled(holdFill);
 
             centerText = MakeText("Center", root, Half, new Vector2(0f, 120f), new Vector2(900f, 140f), 44, TextAnchor.MiddleCenter);
+
+            gameOverBack = MakeImage("GameOverBack", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.7f));
+            gameOverText = MakeText("GameOver", root, Half, new Vector2(0f, 40f), new Vector2(1000f, 400f), 28, TextAnchor.MiddleCenter);
+            gameOverText.fontStyle = FontStyle.Bold;
+            gameOverText.color = new Color(0.9f, 0.12f, 0.08f);
+            gameOverText.enabled = false;
+            gameOverBack.enabled = false;
         }
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);

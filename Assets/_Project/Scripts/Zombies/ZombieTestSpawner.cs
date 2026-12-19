@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 namespace ZombieWaves.Zombies
 {
     /// <summary>
-    /// Test tool until the round system exists (Phase 3).
-    ///   H : send a horde of 30 mixed zombies at the building
+    /// Debug keys on top of the round system:
+    ///   H : send an extra horde of 30 mixed zombies at the building
     ///   J : kill every zombie
     /// Shows how many zombies are alive and the frame rate in the top-left corner.
     /// </summary>
@@ -82,7 +82,7 @@ namespace ZombieWaves.Zombies
             style.normal.textColor = Color.white;
             GUI.Label(new Rect(12, 10, 600, 24),
                 $"Zombies alive: {spawner.AliveCount}   Killed: {spawner.TotalKilled}   FPS: {Fps:0} (slowest frame {worstShown * 1000f:0} ms)", style);
-            GUI.Label(new Rect(12, 32, 600, 24), "H: send a horde of 30    J: kill all zombies", style);
+            GUI.Label(new Rect(12, 32, 600, 24), "Debug   H: extra horde of 30    J: kill all zombies", style);
         }
     }
 }

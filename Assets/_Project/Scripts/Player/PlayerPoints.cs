@@ -42,6 +42,11 @@ namespace ZombieWaves.Player
         public void AddKill() => Kills++;
 
         /// <summary>Used by tests and debug tools.</summary>
+        public int StartingPoints => startingPoints;
+
+        /// <summary>New game: starting points, no kills.</summary>
+        public void ResetToStart() => ResetTo(startingPoints);
+
         public void ResetTo(int value) { Points = Mathf.Max(0, value); Kills = 0; Changed?.Invoke(0, Points, "reset"); }
     }
 }
