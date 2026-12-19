@@ -381,7 +381,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &25574338
 Transform:
   m_ObjectHideFlags: 0
@@ -390,7 +390,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 25574337}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -418,7 +418,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &25574340
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1005,6 +1005,10 @@ PrefabInstance:
     - target: {fileID: 210399774491438989, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7099524935573101418, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
+      propertyPath: m_ClearFlags
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 7873884483258748770, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
       propertyPath: m_Name
@@ -2505,7 +2509,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &190757457
 Transform:
   m_ObjectHideFlags: 0
@@ -2514,7 +2518,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 190757456}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2542,7 +2546,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &190757459
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -7729,7 +7733,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &753035042
 Transform:
   m_ObjectHideFlags: 0
@@ -7738,7 +7742,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 753035041}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -7766,7 +7770,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &753035044
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8660,6 +8664,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: 99907af43ddf70741a4e9fc72f25b5e2, type: 2}
+  cost: 1400
+  nameLabel: {fileID: 190757458}
+  showNameDistance: 1.8
 --- !u!1 &867209656
 GameObject:
   m_ObjectHideFlags: 0
@@ -12420,6 +12427,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: cb33d332028a09e47afec40d5f47de7a, type: 2}
+  cost: 1750
+  nameLabel: {fileID: 1925796839}
+  showNameDistance: 1.8
 --- !u!1 &1158261890
 GameObject:
   m_ObjectHideFlags: 0
@@ -13297,6 +13307,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: 778e27e32bc05014dafb581363e9b5d9, type: 2}
+  cost: 1000
+  nameLabel: {fileID: 25574339}
+  showNameDistance: 1.8
 --- !u!1 &1291456326
 GameObject:
   m_ObjectHideFlags: 0
@@ -14540,7 +14553,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1395663402
 Transform:
   m_ObjectHideFlags: 0
@@ -14549,7 +14562,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1395663401}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -14577,7 +14590,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &1395663404
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -16726,6 +16739,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1517569533}
   - component: {fileID: 1517569532}
+  - component: {fileID: 1517569534}
   m_Layer: 0
   m_Name: Glow
   m_TagString: Untagged
@@ -16813,6 +16827,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 512124814}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1517569534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517569531}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1527531373
 GameObject:
   m_ObjectHideFlags: 0
@@ -19633,6 +19676,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: a4fae9463cfbbee409475d37a5fbf183, type: 2}
+  cost: 1200
+  nameLabel: {fileID: 2052164783}
+  showNameDistance: 1.8
 --- !u!1 &1795484735
 GameObject:
   m_ObjectHideFlags: 0
@@ -19884,6 +19930,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: 23dc8ec6e3b16c640acf95020eca29ac, type: 2}
+  cost: 500
+  nameLabel: {fileID: 753035043}
+  showNameDistance: 1.8
 --- !u!1 &1822124912
 GameObject:
   m_ObjectHideFlags: 0
@@ -21466,7 +21515,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1925796838
 Transform:
   m_ObjectHideFlags: 0
@@ -21475,7 +21524,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1925796837}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -21503,7 +21552,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &1925796840
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -23299,7 +23348,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2052164782
 Transform:
   m_ObjectHideFlags: 0
@@ -23308,7 +23357,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2052164781}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: -0.38, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -23336,7 +23385,7 @@ TextMesh:
   m_Font: {fileID: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 16777215
 --- !u!23 &2052164784
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -23688,6 +23737,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Interaction.WeaponPickup
   weapon: {fileID: 11400000, guid: c91ad5514ea49c745a0f083ce292335c, type: 2}
+  cost: 2500
+  nameLabel: {fileID: 1395663403}
+  showNameDistance: 1.8
 --- !u!1 &2075364612
 GameObject:
   m_ObjectHideFlags: 0

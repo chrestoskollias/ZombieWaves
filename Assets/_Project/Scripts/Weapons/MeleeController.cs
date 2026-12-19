@@ -7,7 +7,7 @@ using ZombieWaves.Player;
 namespace ZombieWaves.Weapons
 {
     /// <summary>
-    /// The knife (V / right stick press), COD style: a quick slash in front of you that
+    /// The knife (E / right stick press), COD style: a quick slash in front of you that
     /// works with any gun in hand. It cancels a reload, can't be used while downed, and
     /// blocks shooting until the swing is over. Gameplay only: the first-person knife
     /// (WeaponViewmodel) and the body animation (PlayerBodyAnimator) listen to its events.

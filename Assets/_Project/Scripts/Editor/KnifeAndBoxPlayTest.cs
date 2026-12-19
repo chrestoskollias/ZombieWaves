@@ -137,7 +137,7 @@ namespace ZombieWaves.EditorTools
             var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/_Project/Input/ZombieWavesControls.inputactions");
             var action = asset != null ? asset.FindAction("Player/Melee") : null;
             string binds = action != null ? string.Join(", ", action.bindings.Select(b => b.path)) : "none";
-            Check("Knife is on V and the right stick press", action != null && binds.Contains("<Keyboard>/v") && binds.Contains("<Gamepad>/rightStickPress"), binds);
+            Check("Knife is on E and the right stick press", action != null && binds.Contains("<Keyboard>/e") && !binds.Contains("<Keyboard>/v") && binds.Contains("<Gamepad>/rightStickPress"), binds);
             Check("Player has a knife", melee != null && Mathf.Approximately(melee.Damage, 150f), melee != null ? $"{melee.Damage} damage" : "missing");
             Check("First-person knife model is set up", viewmodel != null && viewmodel.Knife != null && !viewmodel.KnifeVisible, viewmodel?.Knife != null ? "hidden until used" : "missing");
             var handKnife = new SerializedObject(body).FindProperty("handKnife").objectReferenceValue as GameObject;

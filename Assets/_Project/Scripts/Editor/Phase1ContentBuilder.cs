@@ -545,6 +545,7 @@ namespace ZombieWaves.EditorTools
             var so = new SerializedObject(pickup);
             so.FindProperty("weapon").objectReferenceValue = weapon;
             so.ApplyModifiedPropertiesWithoutUndo();
+            WallBuyBuilder.Configure(pickup); // price + name plate that only shows up close
         }
 
         private static void AmmoCrateAt(Transform parent, Vector3 pos, int layer)

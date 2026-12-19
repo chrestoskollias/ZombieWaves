@@ -321,18 +321,36 @@ namespace ZombieWaves.EditorTools
             yield return Wait(3f); // dummy stands back up
             Check("Dummy respawns", !hA.IsDead && Mathf.Approximately(hA.Current, 200f), $"health {hA.Current}");
 
-            // ---- pick up a second gun from the weapon wall
+            // ---- buy a second gun from the weapon wall
             var arPickup = GameObject.Find("WeaponPickup_assault_rifle");
             if (arPickup == null) { Fail("AR pickup exists", "missing"); yield break; }
+            var arBuy = arPickup.GetComponent<WeaponPickup>();
+            var points = player.GetComponent<PlayerPoints>();
+            var arLabel = arPickup.transform.Find("Label");
+            yield return Place(new Vector3(arPickup.transform.position.x, 0.05f, 4f), 0f);
+            yield return Wait(0.4f);
+            Check("Wall gun names are hidden from across the room", arLabel != null && !arLabel.gameObject.activeSelf && !arBuy.NameVisible,
+                  arLabel != null ? $"name shown {arLabel.gameObject.activeSelf}" : "no label");
             yield return Place(new Vector3(arPickup.transform.position.x, 0.05f, 8.6f), 0f);
             AimAt(arPickup.transform.position);
-            yield return Wait(0.2f);
+            yield return Wait(0.4f);
+            Check("Walking up to a wall gun shows its name", arBuy.NameVisible && arLabel.GetComponent<TextMesh>().text == "Ranger AR", $"name shown {arBuy.NameVisible}");
+            float facing = Vector3.Dot(arLabel.forward, player.Look.Camera.transform.forward);
+            Check("Wall gun name reads the right way round (not mirrored)", facing > 0.5f, $"facing {facing:F2}");
+            var neighbour = GameObject.Find("WeaponPickup_shotgun").GetComponent<WeaponPickup>();
+            Check("Only the gun you're at shows its name, not its neighbour", !neighbour.NameVisible, $"Riot Pump name shown {neighbour.NameVisible}");
             var interactor = player.GetComponent<PlayerInteractor>();
-            Check("Looking at the weapon wall shows a prompt", interactor != null && interactor.Prompt != null && interactor.Prompt.Contains("Ranger AR"),
+            Check("Wall gun prompt shows its price", interactor != null && interactor.Prompt == "Press F to buy Ranger AR [Cost: 1400]",
                   interactor != null ? $"prompt '{interactor.Prompt}'" : "no interactor");
+            points.ResetTo(1000);
+            pulseInteract = true;
+            yield return Wait(0.5f);
+            Check("Can't buy the AR with only 1000 points", inv.GetSlot(1) == null && points.Points == 1000, $"slot2 {inv.GetSlot(1)?.Definition.displayName ?? "empty"}, points {points.Points}");
+            points.ResetTo(10000);
             pulseInteract = true;
             yield return Wait(0.8f);
-            Check("Taking the AR puts it in slot 2 and equips it", inv.GetSlot(1) != null && inv.GetSlot(1).Definition.weaponId == "assault_rifle" && weapons.Current.Definition.weaponId == "assault_rifle",
+            Check("Buying the AR costs 1400", points.Points == 10000 - 1400, $"points {points.Points}");
+            Check("Buying the AR puts it in slot 2 and equips it", inv.GetSlot(1) != null && inv.GetSlot(1).Definition.weaponId == "assault_rifle" && weapons.Current.Definition.weaponId == "assault_rifle",
                   $"slot2 {(inv.GetSlot(1) != null ? inv.GetSlot(1).Definition.displayName : "empty")}, holding {weapons.Current.Definition.displayName}");
 
             pulseSwitch = true;
@@ -365,6 +383,38 @@ namespace ZombieWaves.EditorTools
             int fired = before - weapons.Current.AmmoInMagazine;
             Check("AR fires full auto (~5 rounds in 0.5 s)", fired >= 4 && fired <= 7, $"fired {fired}");
             yield return Wait(3.5f);
+
+            // ---- ammo for a gun you carry is half price
+            {
+                yield return Place(new Vector3(arPickup.transform.position.x, 0.05f, 8.6f), 0f);
+                AimAt(arPickup.transform.position);
+                yield return Wait(0.3f);
+                var ar = inv.GetSlot(inv.IndexOf(arBuy.Weapon));
+                bool partly = !ar.MagazineFull;
+                Check("Carried wall gun offers ammo for half price", interactor.Prompt == "Press F to buy Ranger AR ammo [Cost: 700]", $"prompt '{interactor.Prompt}'");
+                int p0 = points.Points;
+                pulseInteract = true;
+                yield return Wait(0.5f);
+                Check("Buying ammo costs 700 and refills the AR", partly && points.Points == p0 - 700 && ar.MagazineFull && ar.ReserveAmmo == ar.Definition.maxReserveAmmo,
+                      $"points -{p0 - points.Points}, mag {ar.AmmoInMagazine}, reserve {ar.ReserveAmmo}");
+                yield return Wait(0.3f);
+                p0 = points.Points;
+                Check("Full ammo: no charge", interactor.Prompt == "Ranger AR ammo is full", $"prompt '{interactor.Prompt}'");
+                pulseInteract = true;
+                yield return Wait(0.4f);
+                Check("Pressing F with full ammo spends nothing", points.Points == p0, $"points {p0} -> {points.Points}");
+                int[] expect = { 500, 1000, 1200, 1400, 1750, 2500 };
+                string[] ids = { "pistol", "smg", "shotgun", "assault_rifle", "lmg", "arc_caster" };
+                string got = "";
+                bool all = true;
+                for (int k = 0; k < ids.Length; k++)
+                {
+                    var wp = GameObject.Find("WeaponPickup_" + ids[k])?.GetComponent<WeaponPickup>();
+                    got += $"{ids[k]} {(wp != null ? wp.Cost : -1)}, ";
+                    all &= wp != null && wp.Cost == expect[k];
+                }
+                Check("Every wall gun has a price by strength", all, got);
+            }
 
             // ---- a third gun replaces the one in your hands
             var shotgunPickup = GameObject.Find("WeaponPickup_shotgun");
