@@ -467,20 +467,8 @@ namespace ZombieWaves.EditorTools
             var weapons = player.GetComponent<WeaponController>();
             var interactor = player.GetComponent<PlayerInteractor>();
 
-            // ammo crate
-            var crate = GameObject.Find("AmmoCrate");
-            if (crate == null) { Fail("Ammo crate exists", "missing"); }
-            else
-            {
-                weapons.Current.ReserveAmmo = 0;
-                yield return Place(crate.transform.position + new Vector3(1.4f, 0f, 0f), 270f);
-                AimAt(crate.transform.position);
-                yield return Wait(0.2f);
-                Check("Ammo crate shows its prompt", interactor.Prompt == "Press F for ammo", $"prompt '{interactor.Prompt}'");
-                pulseInteract = true;
-                yield return Wait(0.3f);
-                Check("Ammo crate refills reserve ammo", weapons.Current.ReserveAmmo == weapons.Current.Definition.maxReserveAmmo, $"reserve {weapons.Current.ReserveAmmo}");
-            }
+            // the free ammo crate was removed (Chris): ammo is bought at the wall guns now
+            Check("No free ammo crate in the start room", GameObject.Find("AmmoCrate") == null && FindAnyObjectByType<AmmoCrate>() == null, "removed");
 
             // barricade repair
             var bar = GameObject.Find("Barricade_W1")?.GetComponent<Barricade>();

@@ -16,7 +16,7 @@ namespace ZombieWaves.EditorTools
     /// Builds everything Phase 1 needs besides the level:
     /// effect materials, six greybox gun models, six WeaponDefinition assets,
     /// the player prefab (with weapons, health, interaction, HUD) and the test props
-    /// in Arena01 (dummies, weapon pickups, ammo crate).
+    /// in Arena01 (dummies, weapon pickups).
     /// Menu: ZombieWaves > Setup > Build All Phase 1 Content.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -80,7 +80,6 @@ namespace ZombieWaves.EditorTools
             M["GunEnergy"] = energy;
 
             M["Dummy"] = LitMat("Assets/_Project/Art/Materials/M_TestDummy.mat", new Color(0.78f, 0.66f, 0.48f), 0.2f, 0f);
-            M["Crate"] = LitMat("Assets/_Project/Art/Materials/M_AmmoCrate.mat", new Color(0.25f, 0.35f, 0.18f), 0.25f, 0f);
             M["Plaque"] = LitMat("Assets/_Project/Art/Materials/M_WeaponPlaque.mat", new Color(0.3f, 0.24f, 0.18f), 0.2f, 0f);
             AssetDatabase.SaveAssets();
         }
@@ -437,7 +436,7 @@ namespace ZombieWaves.EditorTools
                 i++;
             }
 
-            AmmoCrateAt(root.transform, new Vector3(-7.0f, 0f, 2.0f), interactable);
+            // (the free ammo crate that stood at (-7, 0, 2) was removed: ammo is bought at the wall)
 
             EditorSceneManager.MarkSceneDirty(arena);
             EditorSceneManager.SaveScene(arena);
@@ -546,33 +545,6 @@ namespace ZombieWaves.EditorTools
             so.FindProperty("weapon").objectReferenceValue = weapon;
             so.ApplyModifiedPropertiesWithoutUndo();
             WallBuyBuilder.Configure(pickup); // price + name plate that only shows up close
-        }
-
-        private static void AmmoCrateAt(Transform parent, Vector3 pos, int layer)
-        {
-            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            root.name = "AmmoCrate";
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = pos + Vector3.up * 0.35f;
-            root.transform.localScale = new Vector3(1.0f, 0.7f, 0.6f);
-            root.GetComponent<MeshRenderer>().sharedMaterial = M["Crate"];
-            root.AddComponent<AmmoCrate>();
-
-            var label = new GameObject("Label");
-            label.transform.SetParent(root.transform, false);
-            label.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-            label.transform.localScale = new Vector3(1f, 1.43f, 1.67f);
-            var tm = label.AddComponent<TextMesh>();
-            tm.text = "AMMO"; tm.characterSize = 0.04f; tm.fontSize = 48;
-            tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(1f, 0.85f, 0.3f);
-            label.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-
-            var zone = new GameObject("InteractZone");
-            zone.layer = layer;
-            zone.transform.SetParent(root.transform, false);
-            var box = zone.AddComponent<BoxCollider>();
-            box.isTrigger = true;
-            box.size = new Vector3(1.6f, 2.0f, 2.4f);
         }
     }
 
