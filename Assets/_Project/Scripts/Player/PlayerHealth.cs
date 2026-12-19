@@ -8,8 +8,9 @@ namespace ZombieWaves.Player
     /// <summary>
     /// Player-specific health rules on top of the shared Health component:
     /// health regenerates after a short break, reaching 0 puts you in the
-    /// downed state (crawl, pistol only, bleed-out timer) instead of dying.
-    /// A teammate revive arrives with co-op; for now Revive() is public.
+    /// downed state (crawl, pistol only, bleed-out bar) instead of dying.
+    /// A teammate holding F revives you (ReviveTarget); the bar pauses while they do.
+    /// If it runs out you are dead and spectate until someone buys a revive (ReviveMachine).
     /// </summary>
     [RequireComponent(typeof(Health))]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -22,20 +23,32 @@ namespace ZombieWaves.Player
 
         [SerializeField] private float regenDelay = 4f;
         [SerializeField] private float regenPerSecond = 60f;
+        [Tooltip("Used when no RoundManager sets the time (it shortens every round).")]
         [SerializeField] private float bleedOutTime = 30f;
+
+        /// <summary>Set by the RoundManager: bleed-out seconds for the current round.</summary>
+        public static Func<float> BleedOutTimeProvider;
 
         private Health health;
         private PlayerMotor motor;
         private WeaponController weapons;
-        private float bleedOutAt;
+        private float bleedTotal = 30f;
+        private float bleedLeft;
+        private float beingRevivedUntil;
 
         public LifeState State { get; private set; } = LifeState.Alive;
         public bool IsDowned => State == LifeState.Downed;
         /// <summary>Standing and able to fight: the only players zombies go after.</summary>
         public bool IsAliveAndStanding => State == LifeState.Alive && isActiveAndEnabled;
         public Health Health => health;
-        public float BleedOutRemaining => IsDowned ? Mathf.Max(0f, bleedOutAt - Time.time) : 0f;
-        public float BleedOutTime => bleedOutTime;
+        public bool IsDead => State == LifeState.Dead;
+        public float BleedOutRemaining => IsDowned ? Mathf.Max(0f, bleedLeft) : 0f;
+        /// <summary>Length of the current (or next) bleed-out, in seconds.</summary>
+        public float BleedOutTime => IsDowned ? bleedTotal : CurrentBleedOutTime();
+        /// <summary>1 = just went down, 0 = bled out. This is the bar shown while downed.</summary>
+        public float BleedOutFraction => IsDowned ? Mathf.Clamp01(bleedLeft / Mathf.Max(0.01f, bleedTotal)) : 0f;
+        /// <summary>True while a teammate is reviving you (the bar is paused).</summary>
+        public bool BeingRevived => IsDowned && Time.time < beingRevivedUntil;
 
         public event Action Downed;
         public event Action Revived;
@@ -64,7 +77,8 @@ namespace ZombieWaves.Player
         {
             if (State != LifeState.Alive) return;
             State = LifeState.Downed;
-            bleedOutAt = Time.time + bleedOutTime;
+            bleedTotal = CurrentBleedOutTime();
+            bleedLeft = bleedTotal;
             if (motor != null) motor.Downed = true;
             if (weapons != null) weapons.EnterLastStand();
             Downed?.Invoke();
@@ -79,22 +93,36 @@ namespace ZombieWaves.Player
                         health.Heal(regenPerSecond * Time.deltaTime);
                     break;
                 case LifeState.Downed:
-                    if (Time.time >= bleedOutAt)
-                    {
-                        State = LifeState.Dead;
-                        BledOut?.Invoke();
-                    }
+                    if (motor != null) motor.HeldStill = BeingRevived;
+                    if (!BeingRevived) bleedLeft -= Time.deltaTime;
+                    if (bleedLeft <= 0f) BleedOutNow();
                     break;
             }
         }
 
-        /// <summary>Back on your feet (teammate revive, or debug).</summary>
+        private float CurrentBleedOutTime() => Mathf.Max(1f, BleedOutTimeProvider != null ? BleedOutTimeProvider() : bleedOutTime);
+
+        /// <summary>Called every frame by a teammate's revive: holds the bleed-out bar.</summary>
+        public void HoldBleedOut() => beingRevivedUntil = Time.time + 0.15f;
+
+        /// <summary>The bar ran out: dead, spectating until a teammate buys a revive.</summary>
+        public void BleedOutNow()
+        {
+            if (State != LifeState.Downed) return;
+            bleedLeft = 0f;
+            State = LifeState.Dead;
+            if (motor != null) motor.HeldStill = false;
+            BledOut?.Invoke();
+        }
+
+        /// <summary>Back on your feet (teammate revive, revive machine, new game, or debug).</summary>
         public void Revive()
         {
             if (State == LifeState.Alive) return;
             State = LifeState.Alive;
             health.Revive(1f);
-            if (motor != null) motor.Downed = false;
+            beingRevivedUntil = 0f;
+            if (motor != null) { motor.Downed = false; motor.HeldStill = false; }
             if (weapons != null) weapons.ExitLastStand();
             Revived?.Invoke();
         }

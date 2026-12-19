@@ -85,6 +85,10 @@ namespace ZombieWaves.Player
         public bool AimingDownSights { get; set; }
         /// <summary>Downed players crawl and cannot jump or sprint.</summary>
         public bool Downed { get; set; }
+        /// <summary>Kneeling over a downed teammate: no moving, jumping or stance changes; eyes at crouch height.</summary>
+        public bool Reviving { get; set; }
+        /// <summary>A downed player being revived stays put until the revive finishes or stops.</summary>
+        public bool HeldStill { get; set; }
 
         private void Awake()
         {
@@ -98,7 +102,11 @@ namespace ZombieWaves.Player
             IsGrounded = controller.isGrounded;
 
             // --- stance: crouch toggle, prone toggle, hold crouch for prone (getting up needs headroom)
-            if (Downed)
+            if (Reviving && !Downed)
+            {
+                crouchHoldTimer = 0f; crouchHoldUsed = false;
+            }
+            else if (Downed)
             {
                 if (Stance != Stance.Standing) SetStance(Stance.Standing, 0f);
                 crouchHoldTimer = 0f; crouchHoldUsed = false;
@@ -142,7 +150,7 @@ namespace ZombieWaves.Player
             }
 
             // --- sprint: forward only, not while crouched / prone / aiming / downed
-            bool wantsSprint = input.SprintHeld && input.Move.y > 0.1f && !AimingDownSights && !Downed;
+            bool wantsSprint = input.SprintHeld && input.Move.y > 0.1f && !AimingDownSights && !Downed && !Reviving;
             if (wantsSprint && !IsChangingStance)
             {
                 if (IsCrouching && HasHeadroom(standHeight)) SetStance(Stance.Standing, 0f);
@@ -158,6 +166,7 @@ namespace ZombieWaves.Player
             if (AimingDownSights) speed *= adsSpeedMultiplier;
             speed *= WeaponSpeedMultiplier;
             if (IsChangingStance) speed = 0f; // the body is busy going down or getting up
+            if ((Reviving && !Downed) || HeldStill) speed = 0f; // kneeling over a teammate / being revived
 
             // --- horizontal movement relative to where the body faces
             Vector3 wish = transform.right * input.Move.x + transform.forward * input.Move.y;
@@ -167,7 +176,7 @@ namespace ZombieWaves.Player
 
             // --- jump and gravity
             if (IsGrounded && verticalVelocity < 0f) verticalVelocity = -2f; // keeps us stuck to slopes/stairs
-            if (input.JumpPressed && !jumpBlockedThisFrame && IsGrounded && Stance == Stance.Standing && !IsChangingStance && !Downed)
+            if (input.JumpPressed && !jumpBlockedThisFrame && IsGrounded && Stance == Stance.Standing && !IsChangingStance && !Downed && !Reviving)
                 verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
             jumpBlockedThisFrame = false;
             verticalVelocity += gravity * dt;
@@ -178,7 +187,7 @@ namespace ZombieWaves.Player
 
             // --- height change: eased over the prone transition, quick for crouch
             float targetHeight = Downed ? downedHeight : HeightFor(Stance);
-            float targetEye = Downed ? downedEyeHeight : EyeFor(Stance);
+            float targetEye = Downed ? downedEyeHeight : Reviving ? Mathf.Min(crouchEyeHeight, EyeFor(Stance)) : EyeFor(Stance);
             float eye;
             if (IsChangingStance)
             {

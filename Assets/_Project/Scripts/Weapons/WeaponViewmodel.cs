@@ -38,6 +38,8 @@ namespace ZombieWaves.Weapons
         private float bobTime;
         private float flashUntil;
         private float sprintBlend;
+        private float reviveLower;
+        public bool GunLoweredForRevive => reviveLower > 0.9f;
         private int viewmodelLayer;
         private Transform knife;
 
@@ -167,6 +169,9 @@ namespace ZombieWaves.Weapons
             if (model == null || def == null || weapons == null) return;
 
             float dt = Time.deltaTime;
+            // reviving a teammate: the gun drops out of view
+            reviveLower = Mathf.MoveTowards(reviveLower, weapons.ReviveBusy ? 1f : 0f, dt / 0.2f);
+            float rl = Mathf.SmoothStep(0f, 1f, reviveLower);
             float aim = weapons.AimAmount;
             var motor = player != null ? player.Motor : null;
             var input = player != null ? player.LastInput : default;
@@ -202,8 +207,9 @@ namespace ZombieWaves.Weapons
                           + new Vector3(-0.04f, -0.05f, -0.03f) * sprintBlend
                           + new Vector3(0f, -0.12f, 0f) * reload
                           + new Vector3(0f, -0.3f, 0f) * swap
-                          + new Vector3(0.06f, -0.3f, -0.06f) * knifeLower;
-            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + 25f * reload + 12f * sprintBlend + 30f * swap + 40f * knifeLower,
+                          + new Vector3(0.06f, -0.3f, -0.06f) * knifeLower
+                          + new Vector3(0.05f, -0.45f, -0.08f) * rl;
+            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + 25f * reload + 12f * sprintBlend + 30f * swap + 40f * knifeLower + 50f * rl,
                                               -25f * sprintBlend + sway.x * 200f,
                                               sway.x * 150f + 10f * reload + 8f * sprintBlend - 15f * knifeLower);
 

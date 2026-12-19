@@ -23,6 +23,7 @@ namespace ZombieWaves.EditorTools
         private const string ProneDir = "Assets/MoCapCentral/MC_Sample/Animations/ProneCrawl/";
         private const string SoldierDir = "Assets/Kevin Iglesias/Human Animations/Animations/";
         private const string KnifeAttackClipPath = SoldierDir + "Male/Combat/1H/HumanM@Attack1H01_R.fbx";
+        private const string ReviveDir = "Assets/MoCapCentral/MC_Sample/Animations/Drill/";
         private const string UpperBodyMaskPath = "Assets/Kevin Iglesias/Human Animations/Models/Avatar Masks/Human Body Upper Mask.mask";
 
         // Sub-clips cut from the MoCap Central files (source frames at 30 fps).
@@ -174,11 +175,36 @@ namespace ZombieWaves.EditorTools
             up.speedParameter = "TransitionSpeed";
             up.speedParameterActive = true;
 
+            AddReviveStates(sm);
             AddKnifeLayer(ac);
 
             EditorUtility.SetDirty(ac);
             AssetDatabase.SaveAssets();
             return ac;
+        }
+
+        /// <summary>
+        /// Reviving a teammate: kneel down, work on them (loops), stand back up.
+        /// Uses the free MoCapCentral sample's low drilling motion, which kneels with both hands out low.
+        /// </summary>
+        private static void AddReviveStates(AnimatorStateMachine sm)
+        {
+            var kneel = sm.AddState(PlayerBodyAnimator.ReviveKneelState, new Vector3(600, 100, 0));
+            kneel.motion = LoadClip(ReviveDir + "MCU_am_Stand_Trans_StandDrillLow.FBX", "MCU_am_Stand_Trans_StandDrillLow");
+            kneel.speed = 1.5f; // gets down in about 1 s
+
+            var loop = sm.AddState(PlayerBodyAnimator.ReviveLoopState, new Vector3(600, 200, 0));
+            loop.motion = LoadClip(ReviveDir + "MCU_am_StandDrillLow_01_Drill.FBX", "MCU_am_StandDrillLow_01_Drill");
+
+            var toLoop = kneel.AddTransition(loop);
+            toLoop.hasExitTime = true;
+            toLoop.exitTime = 0.92f;
+            toLoop.duration = 0.1f;
+
+            var stand = sm.AddState(PlayerBodyAnimator.ReviveStandState, new Vector3(600, 300, 0));
+            var standClip = LoadClip(ReviveDir + "MCU_am_StandDrillLow_Trans_Stand.FBX", "MCU_am_StandDrillLow_Trans_Stand");
+            stand.motion = standClip;
+            stand.speed = standClip.length / PlayerBodyAnimator.ReviveStandSeconds;
         }
 
         /// <summary>

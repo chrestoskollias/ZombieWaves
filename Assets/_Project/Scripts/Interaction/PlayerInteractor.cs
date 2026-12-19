@@ -47,6 +47,7 @@ namespace ZombieWaves.Interaction
                         InteractCount++;
                         nextRepeat = Time.time + Focus.RepeatInterval;
                     }
+                    if (Focus is IHoldProgress own) HoldProgress = own.GetHoldProgress(player);
                 }
                 else HoldProgress = 0f;
             }

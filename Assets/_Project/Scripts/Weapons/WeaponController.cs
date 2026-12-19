@@ -56,6 +56,8 @@ namespace ZombieWaves.Weapons
         public bool InLastStand { get; private set; }
         /// <summary>True while the knife is out: no shooting, aiming or reloading.</summary>
         public bool MeleeBusy { get; private set; }
+        /// <summary>True while reviving a teammate: the gun is lowered, no shooting, aiming or reloading.</summary>
+        public bool ReviveBusy { get; private set; }
 
         public event Action<WeaponInstance> Fired;
         public event Action<ShotHit> Hit;
@@ -111,7 +113,7 @@ namespace ZombieWaves.Weapons
             float now = Time.time;
 
             // ---------- knife swing: the gun is lowered, nothing else happens
-            if (MeleeBusy)
+            if (MeleeBusy || ReviveBusy)
             {
                 AimAmount = Mathf.MoveTowards(AimAmount, 0f, dt / 0.08f);
                 ApplyToPlayer(player, def);
@@ -345,6 +347,17 @@ namespace ZombieWaves.Weapons
         {
             if (busy == MeleeBusy) return;
             MeleeBusy = busy;
+            if (!busy) return;
+            if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(Current); }
+            burstRemaining = 0;
+            semiQueued = false;
+        }
+
+        /// <summary>Called by PlayerReviveState. Starting a revive cancels a reload, like the knife.</summary>
+        public void SetReviveBusy(bool busy)
+        {
+            if (busy == ReviveBusy) return;
+            ReviveBusy = busy;
             if (!busy) return;
             if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(Current); }
             burstRemaining = 0;

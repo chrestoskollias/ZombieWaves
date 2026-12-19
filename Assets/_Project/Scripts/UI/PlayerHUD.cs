@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using ZombieWaves.Combat;
@@ -54,6 +55,19 @@ namespace ZombieWaves.UI
         public int PipsLit { get; private set; }
         public int PipsShown { get; private set; }
         private Image healthFill, holdFill, holdBack, downedTint, damageFlash;
+        // revive system: own bleed-out bar, spectator text, markers over downed teammates
+        private Image bleedBack, bleedFill;
+        private Text spectateText;
+        private PlayerSpectator spectator;
+        private readonly List<RectTransform> markers = new List<RectTransform>();
+        private readonly List<Image> markerFills = new List<Image>();
+        private readonly List<Text> markerTexts = new List<Text>();
+        private RectTransform hudRoot;
+        /// <summary>The bleed-out bar's fill as drawn (for tests); 0 when hidden.</summary>
+        public float BleedBarShown => bleedFill != null && bleedFill.enabled ? bleedFill.fillAmount : 0f;
+        public bool BleedBarVisible => bleedFill != null && bleedFill.enabled;
+        public string SpectateTextShown => spectateText != null && spectateText.enabled ? spectateText.text : "";
+        public int TeammateMarkersShown { get; private set; }
         private float hitUntil, damageUntil;
         private Font font;
 
@@ -64,6 +78,7 @@ namespace ZombieWaves.UI
             if (playerHealth == null) playerHealth = GetComponent<PlayerHealth>();
             if (interactor == null) interactor = GetComponent<PlayerInteractor>();
             if (points == null) points = GetComponent<PlayerPoints>();
+            spectator = GetComponent<PlayerSpectator>();
             if (rounds == null) rounds = FindAnyObjectByType<RoundManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
@@ -130,7 +145,8 @@ namespace ZombieWaves.UI
             // ---- crosshair
             float aim = weapons != null ? weapons.AimAmount : 0f;
             bool sprint = player != null && player.Motor.IsSprinting;
-            bool hideCross = aim > 0.5f || sprint || w == null || (rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver);
+            bool dead = playerHealth != null && playerHealth.IsDead;
+            bool hideCross = aim > 0.5f || sprint || w == null || dead || (weapons != null && weapons.ReviveBusy) || (rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver);
             crossGroup.alpha = Mathf.MoveTowards(crossGroup.alpha, hideCross ? 0f : 1f, Time.deltaTime * 10f);
             float spread = weapons != null ? weapons.CurrentSpread : 1f;
             float fov = player != null && player.Look.Camera != null ? player.Look.Camera.fieldOfView : 75f;
@@ -143,7 +159,7 @@ namespace ZombieWaves.UI
             hitGroup.alpha = Time.time < hitUntil ? 1f : 0f;
 
             // ---- ammo panel (bottom right) and reload wheel
-            UpdateAmmo(w);
+            UpdateAmmo(dead ? null : w);
 
             // ---- health
             if (playerHealth != null)
@@ -172,16 +188,81 @@ namespace ZombieWaves.UI
             // ---- downed / pause
             string center = "";
             bool downed = playerHealth != null && playerHealth.State != PlayerHealth.LifeState.Alive;
-            if (playerHealth != null && playerHealth.State == PlayerHealth.LifeState.Downed)
-                center = $"YOU ARE DOWN\n<size=22>Bleeding out in {Mathf.CeilToInt(playerHealth.BleedOutRemaining)}s</size>";
-            else if (playerHealth != null && playerHealth.State == PlayerHealth.LifeState.Dead)
-                center = "YOU BLED OUT";
+            bool isDowned = playerHealth != null && playerHealth.IsDowned;
+            if (isDowned)
+                center = playerHealth.BeingRevived ? "BEING REVIVED" : "YOU ARE DOWN";
             if (player != null && player.Paused) center = "PAUSED\n<size=22>Press Esc to resume</size>";
             bool gameOver = rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver;
             centerText.text = gameOver ? "" : center;
-            downedTint.color = new Color(0.5f, 0f, 0f, downed && !gameOver ? 0.35f : 0f);
+            // spectating: a light tint only, so you can still watch your teammate
+            downedTint.color = new Color(0.5f, 0f, 0f, gameOver || !downed ? 0f : dead ? 0.12f : 0.35f);
+
+            // ---- bleed-out bar: drains while you are down (faster in later rounds), pauses while being revived
+            bool showBleed = isDowned && !gameOver;
+            bleedBack.enabled = showBleed; bleedFill.enabled = showBleed;
+            if (showBleed)
+            {
+                float f = playerHealth.BleedOutFraction;
+                bleedFill.fillAmount = f;
+                bleedFill.color = playerHealth.BeingRevived ? new Color(1f, 0.85f, 0.3f)
+                    : Color.Lerp(new Color(0.9f, 0.08f, 0.05f), new Color(0.95f, 0.45f, 0.1f), f);
+            }
+
+            // ---- spectating after bleeding out
+            bool spectating = dead && !gameOver;
+            spectateText.enabled = spectating;
+            if (spectating)
+            {
+                string who = spectator != null && spectator.Target != null ? "Spectating " + spectator.Target.name : "Spectating";
+                spectateText.text = "<size=40><color=#E8241A>YOU BLED OUT</color></size>\n"
+                    + "<color=#EEEEEE>" + who + "</color>\n"
+                    + "<size=20><color=#CCCCCC>Your team can bring you back at the Revive machine.   Fire: next teammate</color></size>";
+            }
+            healthFill.enabled = !dead;
+
+            UpdateTeammateMarkers(gameOver);
 
             UpdateRounds(gameOver);
+        }
+
+        /// <summary>Red marker with a bleed-out bar over every downed teammate, so you can find and revive them.</summary>
+        private void UpdateTeammateMarkers(bool gameOver)
+        {
+            var cam = player != null ? player.Look.Camera : null;
+            int shown = 0;
+            if (cam != null && !gameOver)
+            {
+                foreach (var p in PlayerHealth.All)
+                {
+                    if (p == null || p == playerHealth || !p.IsDowned) continue;
+                    Vector3 world = p.transform.position + Vector3.up * 1.1f;
+                    Vector3 sp = cam.WorldToScreenPoint(world);
+                    if (sp.z <= 0.1f) continue; // behind the camera
+                    if (shown >= markers.Count) AddMarker();
+                    var m = markers[shown];
+                    m.gameObject.SetActive(true);
+                    float scale = canvas.scaleFactor > 0f ? canvas.scaleFactor : 1f;
+                    m.anchoredPosition = new Vector2(sp.x, sp.y) / scale;
+                    markerFills[shown].fillAmount = p.BleedOutFraction;
+                    markerFills[shown].color = p.BeingRevived ? new Color(1f, 0.85f, 0.3f) : new Color(0.9f, 0.1f, 0.05f);
+                    markerTexts[shown].text = (p.BeingRevived ? "REVIVING " : "REVIVE ") + p.name + "\n<size=14>" + Mathf.RoundToInt(Vector3.Distance(cam.transform.position, world)) + " m</size>";
+                    shown++;
+                }
+            }
+            for (int i = shown; i < markers.Count; i++) markers[i].gameObject.SetActive(false);
+            TeammateMarkersShown = shown;
+        }
+
+        private void AddMarker()
+        {
+            var m = MakeRect("DownedMarker" + markers.Count, hudRoot, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(120f, 60f));
+            var icon = MakeImage("Icon", m, Half, Half, new Vector2(0f, 8f), new Vector2(18f, 18f), new Color(0.9f, 0.1f, 0.05f));
+            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            MakeImage("BarBack", m, Half, Half, new Vector2(0f, -8f), new Vector2(84f, 8f), new Color(0f, 0f, 0f, 0.6f));
+            var fill = MakeImage("BarFill", m, Half, Half, new Vector2(0f, -8f), new Vector2(80f, 5f), new Color(0.9f, 0.1f, 0.05f));
+            MakeFilled(fill);
+            var text = MakeText("Name", m, Half, new Vector2(0f, 34f), new Vector2(240f, 30f), 16, TextAnchor.MiddleCenter);
+            markers.Add(m); markerFills.Add(fill); markerTexts.Add(text);
         }
 
         private void UpdateRounds(bool gameOver)
@@ -389,6 +470,16 @@ namespace ZombieWaves.UI
             MakeFilled(holdFill);
 
             centerText = MakeText("Center", root, Half, new Vector2(0f, 120f), new Vector2(900f, 140f), 44, TextAnchor.MiddleCenter);
+
+            // bleed-out bar under "YOU ARE DOWN"
+            bleedBack = MakeImage("BleedBack", root, Half, Half, new Vector2(0f, 72f), new Vector2(424f, 18f), new Color(0f, 0f, 0f, 0.6f));
+            bleedFill = MakeImage("BleedFill", root, Half, Half, new Vector2(0f, 72f), new Vector2(418f, 12f), new Color(0.9f, 0.08f, 0.05f));
+            MakeFilled(bleedFill);
+            bleedBack.enabled = bleedFill.enabled = false;
+
+            spectateText = MakeText("Spectate", root, new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(1000f, 140f), 26, TextAnchor.MiddleCenter);
+            spectateText.enabled = false;
+            hudRoot = root;
 
             gameOverBack = MakeImage("GameOverBack", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.7f));
             gameOverText = MakeText("GameOver", root, Half, new Vector2(0f, 40f), new Vector2(1000f, 400f), 28, TextAnchor.MiddleCenter);

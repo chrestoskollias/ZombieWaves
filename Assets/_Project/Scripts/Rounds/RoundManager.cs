@@ -58,6 +58,13 @@ namespace ZombieWaves.Rounds
         private void Awake()
         {
             if (spawner == null) spawner = GetComponent<ZombieSpawner>();
+            // downed players bleed out faster in later rounds
+            PlayerHealth.BleedOutTimeProvider = () => RoundRules.BleedOutTime(Round);
+        }
+
+        private void OnDestroy()
+        {
+            PlayerHealth.BleedOutTimeProvider = null;
         }
 
         private void Start()

@@ -50,5 +50,12 @@ namespace ZombieWaves.Rounds
         /// <summary>Seconds between spawns: 2 s in round 1, down 0.1 s a round to 0.4 s.</summary>
         public static float SpawnInterval(int round) =>
             Mathf.Max(0.4f, 2f - 0.1f * (Mathf.Max(1, round) - 1));
+
+        /// <summary>
+        /// How long a downed player lasts before bleeding out: 30 s in round 1, 4% shorter
+        /// every round (about 21 s in round 10, 14 s in round 20), never under 8 s.
+        /// </summary>
+        public static float BleedOutTime(int round) =>
+            Mathf.Max(8f, 30f * Mathf.Pow(0.96f, Mathf.Max(1, round) - 1));
     }
 }

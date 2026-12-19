@@ -17,4 +17,13 @@ namespace ZombieWaves.Interaction
         void Interact(PlayerController player);
         UnityEngine.Transform transform { get; }
     }
+
+    /// <summary>
+    /// An interactable that fills its own hold bar (e.g. reviving a teammate takes 4 s of holding F).
+    /// The interactor shows this value instead of its per-repeat progress.
+    /// </summary>
+    public interface IHoldProgress
+    {
+        float GetHoldProgress(PlayerController player);
+    }
 }

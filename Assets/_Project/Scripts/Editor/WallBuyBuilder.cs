@@ -12,6 +12,7 @@ namespace ZombieWaves.EditorTools
     /// Menu: ZombieWaves > Setup > Apply Wall-Buy Prices. Updates the guns already on the wall in Arena01.
     /// Phase1ContentBuilder uses the same table, so a full rebuild keeps the prices.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class WallBuyBuilder
     {
         private const string ArenaPath = "Assets/_Project/Scenes/Arena01.unity";

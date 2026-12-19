@@ -18,6 +18,7 @@ namespace ZombieWaves.Player
 
         private readonly System.Collections.Generic.List<IPlayerTickable> tickables = new System.Collections.Generic.List<IPlayerTickable>();
         private bool paused;
+        private PlayerHealth health;
 
         public PlayerMotor Motor => motor;
         public PlayerLook Look => look;
@@ -38,6 +39,7 @@ namespace ZombieWaves.Player
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (look == null) look = GetComponent<PlayerLook>();
             if (inputReader == null) inputReader = GetComponent<PlayerInputReader>();
+            health = GetComponent<PlayerHealth>();
             GetComponentsInChildren(true, tickables);
             tickables.Sort((a, b) => a.TickOrder.CompareTo(b.TickOrder));
         }
@@ -57,6 +59,9 @@ namespace ZombieWaves.Player
             // Shooting or aiming stops a sprint (COD style).
             if (input.FireHeld || input.AimHeld) input.SprintHeld = false;
             LastInput = input;
+
+            // bled out: spectating a teammate (PlayerSpectator moves the camera), nothing else runs
+            if (health != null && health.IsDead) return;
 
             look.Tick(input, LookSensitivityScale, dt);
             motor.Tick(input, dt);
