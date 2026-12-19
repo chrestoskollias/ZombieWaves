@@ -43,6 +43,8 @@ namespace ZombieWaves.Rounds
         /// <summary>Round the last game ended on (0 before any game over).</summary>
         public int LastGameRound { get; private set; }
         public ZombieSpawner Spawner => spawner;
+        /// <summary>Areas whose zombie spawn points are in use (the start areas plus those behind opened doors).</summary>
+        public IReadOnlyList<string> ActiveAreas => activeAreas;
 
         public event Action<int> RoundStarted;
         public event Action<int> RoundCleared;
@@ -54,10 +56,12 @@ namespace ZombieWaves.Rounds
         private readonly List<ZombieController> stuck = new List<ZombieController>();
         private float phaseEndsAt, nextSpawnAt, nextStuckCheck;
         private bool warnedNoSpawn;
+        private List<string> startingAreas;
 
         private void Awake()
         {
             if (spawner == null) spawner = GetComponent<ZombieSpawner>();
+            startingAreas = new List<string>(activeAreas);
             // downed players bleed out faster in later rounds
             PlayerHealth.BleedOutTimeProvider = () => RoundRules.BleedOutTime(Round);
         }
@@ -65,6 +69,24 @@ namespace ZombieWaves.Rounds
         private void OnDestroy()
         {
             PlayerHealth.BleedOutTimeProvider = null;
+        }
+
+        private void OnEnable() { BuyableDoor.AnyOpened += OnDoorOpened; }
+        private void OnDisable() { BuyableDoor.AnyOpened -= OnDoorOpened; }
+
+        private void OnDoorOpened(BuyableDoor door, PlayerController buyer)
+        {
+            if (door == null || door.gameObject.scene != gameObject.scene) return;
+            OpenAreas(door.OpensAreas);
+        }
+
+        /// <summary>Starts using the zombie spawn points of these areas.</summary>
+        public void OpenAreas(IEnumerable<string> areas)
+        {
+            if (areas == null) return;
+            foreach (var a in areas)
+                if (!string.IsNullOrEmpty(a) && !activeAreas.Contains(a)) activeAreas.Add(a);
+            warnedNoSpawn = false;
         }
 
         private void Start()
@@ -113,6 +135,10 @@ namespace ZombieWaves.Rounds
             if (spawner != null)
                 foreach (var b in spawner.Barricades) if (b != null) b.RepairAllInstant();
             ZombieWaves.Interaction.MysteryBox.ResetAllBoxes();
+            // the debris goes back and only the start areas spawn zombies again
+            BuyableDoor.ResetAllDoors();
+            activeAreas.Clear();
+            activeAreas.AddRange(startingAreas);
 
             var spawns = new List<SpawnPoint>();
             foreach (var s in FindObjectsByType<SpawnPoint>(FindObjectsInactive.Exclude))

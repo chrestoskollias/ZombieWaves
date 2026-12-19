@@ -23,6 +23,7 @@ namespace ZombieWaves.EditorTools
     ///     Barricade windows: W1, W2 (south), W3 (west) downstairs; W4, W5 (north) upstairs,
     ///     reached from outside by a back walkway and ramp.
     ///   Street: z -12..-2 running east-west. Town square: x -12..12, z -38..-12.
+    ///   Buyable doors, area fences and window clips are added by <see cref="DoorsBuilder"/>.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ArenaGreyboxBuilder
@@ -72,6 +73,7 @@ namespace ZombieWaves.EditorTools
             BuildStreetAndSquare(greybox);
             BuildSurroundings(greybox);
             BuildSpawnPoints();
+            DoorsBuilder.Apply(greybox, arena);
             SetupLightingAndCamera(arena);
             BakeNavMesh(greybox.gameObject);
 
@@ -83,7 +85,7 @@ namespace ZombieWaves.EditorTools
 
         // ---------------------------------------------------------------- materials
 
-        private static void CreateMaterials()
+        internal static void CreateMaterials()
         {
             Directory.CreateDirectory(MaterialFolder);
             Mats.Clear();
@@ -119,7 +121,7 @@ namespace ZombieWaves.EditorTools
 
         // ---------------------------------------------------------------- helpers
 
-        private static GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, string mat, float yRotation = 0f)
+        internal static GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, string mat, float yRotation = 0f)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -133,19 +135,19 @@ namespace ZombieWaves.EditorTools
         }
 
         /// <summary>Box from min corner to max corner.</summary>
-        private static GameObject BoxMinMax(string name, Transform parent, Vector3 min, Vector3 max, string mat)
+        internal static GameObject BoxMinMax(string name, Transform parent, Vector3 min, Vector3 max, string mat)
         {
             return Box(name, parent, (min + max) * 0.5f, max - min, mat);
         }
 
-        private static Transform Group(string name, Transform parent)
+        internal static Transform Group(string name, Transform parent)
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent, false);
             return t;
         }
 
-        private static void IgnoreForNavMesh(GameObject go)
+        internal static void IgnoreForNavMesh(GameObject go)
         {
             var mod = go.AddComponent<NavMeshModifier>();
             mod.ignoreFromBuild = true;
@@ -286,7 +288,7 @@ namespace ZombieWaves.EditorTools
             AddPointLight("Light_Room2", b, new Vector3(-1f, 6.5f, 5f));
         }
 
-        private static void BuildDebris(string name, Transform parent, Vector3 doorBase, float yRot)
+        internal static void BuildDebris(string name, Transform parent, Vector3 doorBase, float yRot)
         {
             var d = Group(name, parent);
             d.localPosition = doorBase;
@@ -456,7 +458,7 @@ namespace ZombieWaves.EditorTools
             Spawn(z, "ZSpawn_Square_SE", new Vector3(14f, 0f, -38f), 0f, SpawnPoint.SpawnKind.Zombie, "Square");
         }
 
-        private static void Spawn(Transform parent, string name, Vector3 pos, float yaw, SpawnPoint.SpawnKind kind, string area)
+        internal static void Spawn(Transform parent, string name, Vector3 pos, float yaw, SpawnPoint.SpawnKind kind, string area)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -491,11 +493,12 @@ namespace ZombieWaves.EditorTools
             }
         }
 
-        private static void BakeNavMesh(GameObject greybox)
+        internal static void BakeNavMesh(GameObject greybox)
         {
             // Only collect the greybox itself: other scenes that happen to be open
             // (e.g. GetStarted_Scene) must not leak into Arena01's NavMesh.
-            var surface = greybox.AddComponent<NavMeshSurface>();
+            var surface = greybox.GetComponent<NavMeshSurface>();
+            if (surface == null) surface = greybox.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             surface.agentTypeID = 0; // Humanoid
