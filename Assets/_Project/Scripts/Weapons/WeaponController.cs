@@ -54,6 +54,8 @@ namespace ZombieWaves.Weapons
         public float SwitchProgress => IsSwitching && switchDuration > 0f ? 1f - Mathf.Clamp01((switchEndTime - Time.time) / switchDuration) : 1f;
         public float CurrentSpread { get; private set; }
         public bool InLastStand { get; private set; }
+        /// <summary>True while the knife is out: no shooting, aiming or reloading.</summary>
+        public bool MeleeBusy { get; private set; }
 
         public event Action<WeaponInstance> Fired;
         public event Action<ShotHit> Hit;
@@ -107,6 +109,14 @@ namespace ZombieWaves.Weapons
             }
             var def = w.Definition;
             float now = Time.time;
+
+            // ---------- knife swing: the gun is lowered, nothing else happens
+            if (MeleeBusy)
+            {
+                AimAmount = Mathf.MoveTowards(AimAmount, 0f, dt / 0.08f);
+                ApplyToPlayer(player, def);
+                return;
+            }
 
             // ---------- switching weapons
             if (!InLastStand && !IsSwitching)
@@ -327,6 +337,22 @@ namespace ZombieWaves.Weapons
             Vector3 up = Vector3.Cross(forward, right);
             return (forward + right * r.x + up * r.y).normalized;
         }
+
+        // ------------------------------------------------------------------ knife
+
+        /// <summary>Called by MeleeController. Starting a knife swing cancels a reload (COD style).</summary>
+        public void SetMeleeBusy(bool busy)
+        {
+            if (busy == MeleeBusy) return;
+            MeleeBusy = busy;
+            if (!busy) return;
+            if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(Current); }
+            burstRemaining = 0;
+            semiQueued = false;
+        }
+
+        /// <summary>Lets the knife use the same hit markers and blood/spark effects as bullets.</summary>
+        public void ReportExternalHit(ShotHit hit) => Hit?.Invoke(hit);
 
         // ------------------------------------------------------------------ reload / equip / last stand
 

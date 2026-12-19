@@ -86,6 +86,9 @@ namespace ZombieWaves.Rounds
             if (spawner != null) spawner.DespawnAll();
         }
 
+        /// <summary>The k-th zombie still to come this round (0 = the next one), or null.</summary>
+        public ZombieDefinition PeekSpawn(int k) => k >= 0 && k < toSpawn.Count ? toSpawn[toSpawn.Count - 1 - k] : null;
+
         /// <summary>Starts round <paramref name="round"/> straight away (tests and debug).</summary>
         public void SkipToRound(int round)
         {
@@ -102,6 +105,7 @@ namespace ZombieWaves.Rounds
             StopRounds();
             if (spawner != null)
                 foreach (var b in spawner.Barricades) if (b != null) b.RepairAllInstant();
+            ZombieWaves.Interaction.MysteryBox.ResetAllBoxes();
 
             var spawns = new List<SpawnPoint>();
             foreach (var s in FindObjectsByType<SpawnPoint>(FindObjectsInactive.Exclude))
@@ -208,10 +212,15 @@ namespace ZombieWaves.Rounds
                 (toSpawn[i], toSpawn[j]) = (toSpawn[j], toSpawn[i]);
             }
             // Keep the very first zombies of a round easy: Brutes never lead the charge.
-            for (int i = 0; i < Mathf.Min(3, toSpawn.Count); i++)
-                if (toSpawn[i] == brute)
-                    for (int j = toSpawn.Count - 1; j > i; j--)
-                        if (toSpawn[j] != brute) { (toSpawn[i], toSpawn[j]) = (toSpawn[j], toSpawn[i]); break; }
+            // Zombies are taken from the END of the list, so the last three are the first to come.
+            int n = toSpawn.Count;
+            for (int k = 0; k < Mathf.Min(3, n); k++)
+            {
+                int i = n - 1 - k;
+                if (toSpawn[i] != brute) continue;
+                for (int j = 0; j < n - 3; j++)
+                    if (toSpawn[j] != brute) { (toSpawn[i], toSpawn[j]) = (toSpawn[j], toSpawn[i]); break; }
+            }
         }
 
         private void UpdateActive()

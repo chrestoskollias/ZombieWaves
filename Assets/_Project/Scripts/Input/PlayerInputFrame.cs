@@ -25,6 +25,7 @@ namespace ZombieWaves.Input
         public bool CrouchPressed;  // toggles crouch
         public bool CrouchHeld;     // holding crouch drops to prone
         public bool PronePressed;   // toggles prone
+        public bool MeleePressed;   // knife (V / right stick press)
         public bool JumpPressed;
         public bool PausePressed;
     }

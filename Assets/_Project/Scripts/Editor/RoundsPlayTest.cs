@@ -230,6 +230,15 @@ namespace ZombieWaves.EditorTools
             Check("Round 12 zombies are faster", walker != null && runner != null && Mathf.Abs(walker.MoveSpeed - 1.275f) < 0.01f && Mathf.Abs(runner.MoveSpeed - 4.62f) < 0.01f,
                   $"walker {walker?.MoveSpeed:F2} m/s, runner {runner?.MoveSpeed:F2} m/s");
             Check("The first zombies of a round are never Brutes", spawned.Take(3).All(z => z.Definition.zombieId != "brute"), string.Join(",", spawned.Take(3).Select(z => z.Definition.zombieId)));
+            // the order is random, so check many shuffles, not just the one played
+            int bad = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                rounds.SkipToRound(30); // 12% Brutes
+                for (int k = 0; k < 3; k++) if (rounds.PeekSpawn(k) != null && rounds.PeekSpawn(k).zombieId == "brute") { bad++; break; }
+            }
+            rounds.SkipToRound(12);
+            Check("No Brute in the first three in 300 shuffled rounds", bad == 0, $"{bad} rounds started with a Brute");
         }
 
         private IEnumerator Round20Cap()

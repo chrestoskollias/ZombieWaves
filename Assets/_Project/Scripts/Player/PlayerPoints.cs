@@ -12,6 +12,7 @@ namespace ZombieWaves.Player
     {
         public const int HitPoints = 10;
         public const int KillPoints = 60;
+        public const int KnifeKillPoints = 130; // COD: a knife kill is worth more
         public const int RepairPoints = 10;
 
         [SerializeField] private int startingPoints = 500;

@@ -14,6 +14,10 @@ namespace ZombieWaves.Weapons
         [SerializeField] private WeaponController weapons;
         [SerializeField] private PlayerController player;
         [SerializeField] private WeaponEffects effects;
+        [Tooltip("Knife swing (optional).")]
+        [SerializeField] private MeleeController melee;
+        [Tooltip("First-person knife model: blade along +Z, grip at the origin.")]
+        [SerializeField] private GameObject knifePrefab;
 
         [Header("Feel")]
         [SerializeField] private float swayAmount = 0.02f;
@@ -35,12 +39,34 @@ namespace ZombieWaves.Weapons
         private float flashUntil;
         private float sprintBlend;
         private int viewmodelLayer;
+        private Transform knife;
+
+        // Knife slash path in front of the camera (right to left, COD style).
+        private static readonly Vector3 KnifeIn = new Vector3(0.26f, -0.32f, 0.22f);
+        private static readonly Vector3 KnifeFrom = new Vector3(0.22f, 0.06f, 0.34f);
+        private static readonly Vector3 KnifeTo = new Vector3(-0.16f, -0.05f, 0.42f);
+        private static readonly Vector3 KnifeOut = new Vector3(-0.12f, -0.42f, 0.3f);
+        private static readonly Vector3 KnifeRotFrom = new Vector3(-30f, -45f, 0f); // blade up and ahead-left, flat side to the camera
+        private static readonly Vector3 KnifeRotTo = new Vector3(10f, -80f, 0f);
+
+        public Transform Knife => knife;
+        public bool KnifeVisible => knife != null && knife.gameObject.activeSelf;
 
         public Transform Muzzle => muzzle;
 
         private void Awake()
         {
             viewmodelLayer = LayerMask.NameToLayer("Viewmodel");
+            if (knifePrefab != null)
+            {
+                var k = Instantiate(knifePrefab, transform);
+                k.name = "FP_Knife";
+                knife = k.transform;
+                if (viewmodelLayer >= 0) SetLayer(k, viewmodelLayer);
+                foreach (var r in k.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                foreach (var c in k.GetComponentsInChildren<Collider>()) Destroy(c);
+                k.SetActive(false);
+            }
         }
 
         private void OnEnable()
@@ -137,6 +163,7 @@ namespace ZombieWaves.Weapons
         private void LateUpdate()
         {
             if (muzzleFlash != null && muzzleFlash.activeSelf && Time.time >= flashUntil) muzzleFlash.SetActive(false);
+            float knifeLower = UpdateKnife();
             if (model == null || def == null || weapons == null) return;
 
             float dt = Time.deltaTime;
@@ -174,14 +201,55 @@ namespace ZombieWaves.Weapons
                           + new Vector3(0f, 0f, -kickBack * kick * kickScale)
                           + new Vector3(-0.04f, -0.05f, -0.03f) * sprintBlend
                           + new Vector3(0f, -0.12f, 0f) * reload
-                          + new Vector3(0f, -0.3f, 0f) * swap;
-            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + 25f * reload + 12f * sprintBlend + 30f * swap,
+                          + new Vector3(0f, -0.3f, 0f) * swap
+                          + new Vector3(0.06f, -0.3f, -0.06f) * knifeLower;
+            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + 25f * reload + 12f * sprintBlend + 30f * swap + 40f * knifeLower,
                                               -25f * sprintBlend + sway.x * 200f,
-                                              sway.x * 150f + 10f * reload + 8f * sprintBlend);
+                                              sway.x * 150f + 10f * reload + 8f * sprintBlend - 15f * knifeLower);
 
             float follow = 1f - Mathf.Exp(-25f * dt);
             model.localPosition = Vector3.Lerp(model.localPosition, pos, follow);
             model.localRotation = Quaternion.Slerp(model.localRotation, rot, follow);
+        }
+
+        /// <summary>Moves the knife along its slash. Returns how far the gun should be lowered (0..1).</summary>
+        private float UpdateKnife()
+        {
+            bool attacking = melee != null && melee.IsAttacking;
+            if (knife != null && knife.gameObject.activeSelf != attacking) knife.gameObject.SetActive(attacking);
+            if (!attacking) return 0f;
+
+            float t = melee.AttackProgress;
+            // the gun drops out of the way quickly and comes back at the end
+            float lower = t < 0.12f ? t / 0.12f : t > 0.72f ? (1f - t) / 0.28f : 1f;
+            lower = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(lower));
+            if (knife == null) return lower;
+
+            // the blade passes the centre of the screen when the hit lands
+            float impact = melee.ImpactFraction;
+            float slashStart = Mathf.Max(0.02f, impact - 0.12f), slashEnd = Mathf.Min(0.6f, impact + 0.14f);
+            Vector3 pos; Vector3 euler;
+            if (t < slashStart)
+            {
+                float a = Mathf.SmoothStep(0f, 1f, t / slashStart);
+                pos = Vector3.Lerp(KnifeIn, KnifeFrom, a);
+                euler = KnifeRotFrom;
+            }
+            else if (t < slashEnd)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, (t - slashStart) / (slashEnd - slashStart));
+                pos = Vector3.Lerp(KnifeFrom, KnifeTo, s) + new Vector3(0f, 0.03f, 0.05f) * Mathf.Sin(s * Mathf.PI);
+                euler = Vector3.Lerp(KnifeRotFrom, KnifeRotTo, s);
+            }
+            else
+            {
+                float a = Mathf.SmoothStep(0f, 1f, (t - slashEnd) / (1f - slashEnd));
+                pos = Vector3.Lerp(KnifeTo, KnifeOut, a);
+                euler = KnifeRotTo + new Vector3(30f, 0f, 0f) * a;
+            }
+            knife.localPosition = pos;
+            knife.localRotation = Quaternion.Euler(euler);
+            return lower;
         }
 
         private static void SetLayer(GameObject go, int layer)

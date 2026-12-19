@@ -480,7 +480,8 @@ namespace ZombieWaves.Zombies
         private void OnDied(DamageInfo info)
         {
             if (state == State.Dead || state == State.Inactive) return;
-            Award(info.Source, PlayerPoints.KillPoints, "kill", true);
+            bool knife = info.WeaponId == DamageInfo.KnifeWeaponId;
+            Award(info.Source, knife ? PlayerPoints.KnifeKillPoints : PlayerPoints.KillPoints, knife ? "knife kill" : "kill", true);
 
             if (state == State.Vaulting && vaultStarted && barricade != null)
             {

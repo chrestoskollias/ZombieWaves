@@ -22,6 +22,8 @@ namespace ZombieWaves.EditorTools
         private const string UrpMaterialDir = "Assets/Survivalist/Materials URP/";
         private const string ProneDir = "Assets/MoCapCentral/MC_Sample/Animations/ProneCrawl/";
         private const string SoldierDir = "Assets/Kevin Iglesias/Human Animations/Animations/";
+        private const string KnifeAttackClipPath = SoldierDir + "Male/Combat/1H/HumanM@Attack1H01_R.fbx";
+        private const string UpperBodyMaskPath = "Assets/Kevin Iglesias/Human Animations/Models/Avatar Masks/Human Body Upper Mask.mask";
 
         // Sub-clips cut from the MoCap Central files (source frames at 30 fps).
         // The cut points were picked by sampling the poses: the drop/get-up without the
@@ -117,6 +119,7 @@ namespace ZombieWaves.EditorTools
             if (ac == null) ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             else
             {
+                for (int i = ac.layers.Length - 1; i >= 1; i--) ac.RemoveLayer(i);
                 foreach (var param in ac.parameters) ac.RemoveParameter(param);
                 var oldSm = ac.layers[0].stateMachine;
                 foreach (var st in oldSm.states.ToArray()) oldSm.RemoveState(st.state);
@@ -171,9 +174,47 @@ namespace ZombieWaves.EditorTools
             up.speedParameter = "TransitionSpeed";
             up.speedParameterActive = true;
 
+            AddKnifeLayer(ac);
+
             EditorUtility.SetDirty(ac);
             AssetDatabase.SaveAssets();
             return ac;
+        }
+
+        /// <summary>
+        /// Upper-body layer that plays the one-handed slash from "Human Melee Animations FREE"
+        /// over walking/running, when the player uses the knife.
+        /// </summary>
+        private static void AddKnifeLayer(AnimatorController ac)
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath(KnifeAttackClipPath).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+            if (clip == null || mask == null)
+            {
+                Debug.LogWarning("[PlayerBodyBuilder] Knife slash skipped: import Human Melee Animations FREE (" + KnifeAttackClipPath + ")");
+                return;
+            }
+            ac.AddParameter(new AnimatorControllerParameter { name = "MeleeSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+            var layerSm = new AnimatorStateMachine { name = PlayerBodyAnimator.MeleeLayer, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(layerSm, ac);
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = PlayerBodyAnimator.MeleeLayer,
+                stateMachine = layerSm,
+                avatarMask = mask,
+                defaultWeight = 0f, // PlayerBodyAnimator fades it in for the slash
+                blendingMode = AnimatorLayerBlendingMode.Override,
+            });
+            var empty = layerSm.AddState(PlayerBodyAnimator.UpperEmptyState, new Vector3(300, 0, 0));
+            layerSm.defaultState = empty;
+            var attack = layerSm.AddState(PlayerBodyAnimator.KnifeAttackState, new Vector3(300, 100, 0));
+            attack.motion = clip;
+            attack.speedParameter = "MeleeSpeed";
+            attack.speedParameterActive = true;
+            var back = attack.AddTransition(empty);
+            back.hasExitTime = true;
+            back.exitTime = 0.85f;
+            back.duration = 0.15f;
         }
 
         // ------------------------------------------------------------------ body prefab
