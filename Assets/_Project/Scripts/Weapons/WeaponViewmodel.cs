@@ -18,6 +18,8 @@ namespace ZombieWaves.Weapons
         [SerializeField] private MeleeController melee;
         [Tooltip("First-person knife model: blade along +Z, grip at the origin.")]
         [SerializeField] private GameObject knifePrefab;
+        [Tooltip("Gun in the body's hand: tracers start from it in the third-person view.")]
+        [SerializeField] private BodyWeaponHolder bodyGun;
 
         [Header("Feel")]
         [SerializeField] private float swayAmount = 0.02f;
@@ -125,7 +127,7 @@ namespace ZombieWaves.Weapons
         {
             if (effects == null) return;
             // Start the trail a little in front of the camera, where the barrel appears on screen.
-            Vector3 from = muzzle != null ? MuzzleWorldOnMainCamera() : start;
+            Vector3 from = ThirdPersonMuzzle(out Vector3 m) ? m : muzzle != null ? MuzzleWorldOnMainCamera() : start;
             effects.SpawnTracer(from, end, color);
         }
 
@@ -133,9 +135,18 @@ namespace ZombieWaves.Weapons
         {
             if (effects == null || points.Count == 0) return;
             var list = new System.Collections.Generic.List<Vector3>(points.Count + 1);
-            list.Add(muzzle != null ? MuzzleWorldOnMainCamera() : points[0]);
+            list.Add(ThirdPersonMuzzle(out Vector3 m) ? m : muzzle != null ? MuzzleWorldOnMainCamera() : points[0]);
             list.AddRange(points);
             effects.SpawnLightning(list);
+        }
+
+        /// <summary>In the third-person view the first-person gun is hidden, so effects leave from the gun in the body's hand.</summary>
+        private bool ThirdPersonMuzzle(out Vector3 position)
+        {
+            position = default;
+            if (bodyGun == null || weapons == null || !weapons.CameraBehindPlayer || !bodyGun.GunVisible || bodyGun.Muzzle == null) return false;
+            position = bodyGun.Muzzle.position;
+            return true;
         }
 
         /// <summary>

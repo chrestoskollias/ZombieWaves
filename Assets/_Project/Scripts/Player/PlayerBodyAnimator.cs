@@ -118,12 +118,15 @@ namespace ZombieWaves.Player
             animator.CrossFadeInFixedTime(KnifeAttackState, 0.05f, meleeLayer, 0f);
         }
 
+        /// <summary>How the body draws: shadow only for the local first-person player, fully otherwise.</summary>
+        public UnityEngine.Rendering.ShadowCastingMode ShadowMode => firstPersonOwner && !thirdPersonVisible
+            ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+            : UnityEngine.Rendering.ShadowCastingMode.On;
+
         private void ApplyVisibility()
         {
             if (renderers == null) return;
-            var mode = firstPersonOwner && !thirdPersonVisible
-                ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
-                : UnityEngine.Rendering.ShadowCastingMode.On;
+            var mode = ShadowMode;
             foreach (var r in renderers) if (r != null) r.shadowCastingMode = mode;
             if (handKnife != null)
                 foreach (var r in handKnife.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = mode;

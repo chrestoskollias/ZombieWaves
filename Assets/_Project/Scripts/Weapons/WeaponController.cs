@@ -50,6 +50,8 @@ namespace ZombieWaves.Weapons
         public bool IsAiming => AimAmount > 0.5f;
         public bool IsReloading { get; private set; }
         public float ReloadProgress => IsReloading && reloadDuration > 0f ? 1f - Mathf.Clamp01((reloadEndTime - Time.time) / reloadDuration) : 0f;
+        /// <summary>Seconds the current reload (or shell) takes.</summary>
+        public float ReloadDuration => reloadDuration;
         public bool IsSwitching { get; private set; }
         public float SwitchProgress => IsSwitching && switchDuration > 0f ? 1f - Mathf.Clamp01((switchEndTime - Time.time) / switchDuration) : 1f;
         public float CurrentSpread { get; private set; }

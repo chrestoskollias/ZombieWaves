@@ -24,6 +24,13 @@ namespace ZombieWaves.EditorTools
         private const string SoldierDir = "Assets/Kevin Iglesias/Human Animations/Animations/";
         private const string KnifeAttackClipPath = SoldierDir + "Male/Combat/1H/HumanM@Attack1H01_R.fbx";
         private const string ReviveDir = "Assets/MoCapCentral/MC_Sample/Animations/Drill/";
+        // Gun-holding clips from Kevin Iglesias "Human Animations" (free): hip stance, aimed, reload
+        public const string RifleHipClipPath = SoldierDir + "Male/Combat/AssaultRifle/HumanM@AssaultRifle_Aim01.fbx";
+        public const string RifleAimClipPath = SoldierDir + "Male/Combat/Rifle/HumanM@Rifle_Aim01.fbx";
+        public const string RifleReloadClipPath = SoldierDir + "Male/Combat/AssaultRifle/HumanM@AssaultRifle_Reload01.fbx";
+        public const string PistolHipClipPath = SoldierDir + "Male/Combat/Gun/HumanM@Gun_Aim01.fbx";
+        public const string PistolAimClipPath = SoldierDir + "Male/Combat/Gun/HumanM@Gun_Aim02.fbx";
+        public const string PistolReloadClipPath = SoldierDir + "Male/Combat/Gun/HumanM@Gun_Reload01.fbx";
         private const string UpperBodyMaskPath = "Assets/Kevin Iglesias/Human Animations/Models/Avatar Masks/Human Body Upper Mask.mask";
 
         // Sub-clips cut from the MoCap Central files (source frames at 30 fps).
@@ -176,6 +183,7 @@ namespace ZombieWaves.EditorTools
             up.speedParameterActive = true;
 
             AddReviveStates(sm);
+            AddArmsLayer(ac);   // under the knife layer, so a slash overrides the gun pose
             AddKnifeLayer(ac);
 
             EditorUtility.SetDirty(ac);
@@ -205,6 +213,53 @@ namespace ZombieWaves.EditorTools
             var standClip = LoadClip(ReviveDir + "MCU_am_StandDrillLow_Trans_Stand.FBX", "MCU_am_StandDrillLow_Trans_Stand");
             stand.motion = standClip;
             stand.speed = standClip.length / PlayerBodyAnimator.ReviveStandSeconds;
+        }
+
+        public static AnimationClip FbxClip(string path) =>
+            AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+
+        /// <summary>
+        /// Upper-body layer that holds the gun: rifle or pistol, hip stance / aimed / reload.
+        /// BodyWeaponHolder fades it in while a gun is in hand and picks the state.
+        /// </summary>
+        private static void AddArmsLayer(AnimatorController ac)
+        {
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+            var states = new (string name, string path, bool reload)[]
+            {
+                (BodyWeaponHolder.RifleHipState, RifleHipClipPath, false),
+                (BodyWeaponHolder.RifleAimState, RifleAimClipPath, false),
+                (BodyWeaponHolder.RifleReloadState, RifleReloadClipPath, true),
+                (BodyWeaponHolder.PistolHipState, PistolHipClipPath, false),
+                (BodyWeaponHolder.PistolAimState, PistolAimClipPath, false),
+                (BodyWeaponHolder.PistolReloadState, PistolReloadClipPath, true),
+            };
+            if (mask == null || states.Any(s => FbxClip(s.path) == null))
+                throw new FileNotFoundException("Gun-holding clips missing (Kevin Iglesias Human Animations): " + string.Join(", ", states.Where(s => FbxClip(s.path) == null).Select(s => s.path)));
+
+            ac.AddParameter(new AnimatorControllerParameter { name = "ReloadSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+            var layerSm = new AnimatorStateMachine { name = BodyWeaponHolder.ArmsLayer, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(layerSm, ac);
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = BodyWeaponHolder.ArmsLayer,
+                stateMachine = layerSm,
+                avatarMask = mask,
+                defaultWeight = 0f, // BodyWeaponHolder fades it in while a gun is held
+                blendingMode = AnimatorLayerBlendingMode.Override,
+            });
+            var empty = layerSm.AddState(BodyWeaponHolder.ArmsEmptyState, new Vector3(300, 0, 0));
+            layerSm.defaultState = empty;
+            for (int i = 0; i < states.Length; i++)
+            {
+                var st = layerSm.AddState(states[i].name, new Vector3(300 + (i / 3) * 250, 100 + (i % 3) * 80, 0));
+                st.motion = FbxClip(states[i].path);
+                if (states[i].reload)
+                {
+                    st.speedParameter = "ReloadSpeed";
+                    st.speedParameterActive = true;
+                }
+            }
         }
 
         /// <summary>

@@ -225,6 +225,37 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.6
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1150049847927018738
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5171533832198018972}
+  m_Layer: 6
+  m_Name: HandGun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5171533832198018972
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1150049847927018738}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.99999964, y: 0.99999964, z: 0.99999964}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5088477467850644896}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1455907438731952996
 GameObject:
   m_ObjectHideFlags: 0
@@ -533,6 +564,7 @@ GameObject:
   - component: {fileID: 6540129374633250354}
   - component: {fileID: 6412828237441308152}
   - component: {fileID: 241442251481615285}
+  - component: {fileID: 4677694664118937867}
   - component: {fileID: 5704664800511471752}
   - component: {fileID: 6820046740986216164}
   - component: {fileID: 7197889438852434890}
@@ -819,6 +851,7 @@ MonoBehaviour:
   interactor: {fileID: 2497072509164234126}
   points: {fileID: 2122929167743037640}
   rounds: {fileID: 0}
+  powerUps: {fileID: 0}
 --- !u!114 &6412828237441308152
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -866,6 +899,36 @@ MonoBehaviour:
   radius: 0.3
   impactTime: 0.14
   duration: 0.6
+--- !u!114 &4677694664118937867
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7873884483258748770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0803a150e68e5244cbedb9cfd0ecc780, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Player.BodyWeaponHolder
+  body: {fileID: 6412828237441308152}
+  weapons: {fileID: 9145969576134157804}
+  melee: {fileID: 241442251481615285}
+  look: {fileID: 449040779793551125}
+  gunRoot: {fileID: 5171533832198018972}
+  rifleHipPos: {x: 0.04967004, y: -0.0052479324, z: -0.002316353}
+  rifleHipRot: {x: 0.48141277, y: 0.5767263, z: 0.4362287, w: 0.49531132}
+  rifleAimPos: {x: 0.04967001, y: -0.0052480437, z: -0.0023166668}
+  rifleAimRot: {x: 0.40279388, y: 0.5282574, z: 0.52658474, w: 0.530481}
+  pistolHipPos: {x: 0.049669985, y: -0.0052481648, z: -0.0023168847}
+  pistolHipRot: {x: 0.4724769, y: 0.59587383, z: 0.43428442, w: 0.4828014}
+  pistolAimPos: {x: 0.049669977, y: -0.0052480195, z: -0.0023166845}
+  pistolAimRot: {x: 0.45156538, y: 0.584309, z: 0.48761618, w: 0.46572843}
+  rifleReloadLength: 1.7
+  pistolReloadLength: 1.7
+  poseBlendTime: 0.15
+  pitchFollow: 1
+  muzzleFlashTime: 0.05
 --- !u!114 &5704664800511471752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -975,6 +1038,7 @@ MonoBehaviour:
   effects: {fileID: 6433320761948146830}
   melee: {fileID: 241442251481615285}
   knifePrefab: {fileID: 1073511856969537624, guid: fde812cfb759969429c8e5bd49473be7, type: 3}
+  bodyGun: {fileID: 4677694664118937867}
   swayAmount: 0.02
   swaySmoothing: 10
   bobFrequency: 9
@@ -1041,6 +1105,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5244194940815953479, guid: ef8dfa9ec3ff9b94da7dc456469922ce, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4814557659340541410}
+    - targetCorrespondingSourceObject: {fileID: 5244194940815953479, guid: ef8dfa9ec3ff9b94da7dc456469922ce, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5171533832198018972}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ef8dfa9ec3ff9b94da7dc456469922ce, type: 3}
 --- !u!4 &3138030993885845365 stripped
