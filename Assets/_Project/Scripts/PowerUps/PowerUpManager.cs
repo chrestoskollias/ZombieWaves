@@ -179,6 +179,8 @@ namespace ZombieWaves.PowerUps
                         if (ph == null) continue;
                         var inv = ph.GetComponent<WeaponInventory>();
                         if (inv != null) inv.RefillAll();
+                        var throwables = ph.GetComponent<ThrowableInventory>(); // grenades too, COD style
+                        if (throwables != null) throwables.RefillAll();
                     }
                     break;
                 case PowerUpType.DoublePoints:

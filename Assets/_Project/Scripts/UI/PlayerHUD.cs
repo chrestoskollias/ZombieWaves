@@ -26,6 +26,12 @@ namespace ZombieWaves.UI
         [SerializeField] private RoundManager rounds;
         [SerializeField] private PowerUpManager powerUps;
         private Text powerUpBannerText, powerUpTimersText;
+        // grenades (above the ammo panel) and the flashbang white-out
+        private ThrowableInventory throwables;
+        private ThrowController throwing;
+        private GameObject throwRow;
+        private Image lethalIcon, tacticalIcon, flashWhite;
+        private Text lethalCount, tacticalCount;
         private string powerUpMessage;
         private float powerUpBannerUntil;
 
@@ -110,6 +116,8 @@ namespace ZombieWaves.UI
             if (points == null) points = GetComponent<PlayerPoints>();
             spectator = GetComponent<PlayerSpectator>();
             perks = GetComponent<PlayerPerks>();
+            throwables = GetComponent<ThrowableInventory>();
+            throwing = GetComponent<ThrowController>();
             if (rounds == null) rounds = FindAnyObjectByType<RoundManager>();
             if (powerUps == null) powerUps = FindAnyObjectByType<PowerUpManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -212,6 +220,7 @@ namespace ZombieWaves.UI
 
             // ---- ammo panel (bottom right) and reload wheel
             UpdateAmmo(dead ? null : w);
+            UpdateThrowables(dead);
 
             // ---- health
             if (playerHealth != null)
@@ -593,6 +602,57 @@ namespace ZombieWaves.UI
             gameOverText.color = new Color(0.9f, 0.12f, 0.08f);
             gameOverText.enabled = false;
             gameOverBack.enabled = false;
+
+            // grenades: a row just above the ammo panel, lethal (frag / molotov) then flashbangs
+            var BRc = new Vector2(1f, 0f);
+            var rowImg = MakeImage("Throwables", root, BRc, BRc, new Vector2(-40f, 186f), new Vector2(230f, 40f), new Color(0f, 0f, 0f, 0.45f));
+            var row = rowImg.rectTransform;
+            row.pivot = BRc;
+            throwRow = row.gameObject;
+            lethalIcon = MakeImage("LethalIcon", row, BRc, BRc, new Vector2(-180f, 8f), new Vector2(18f, 24f), Color.white);
+            lethalIcon.rectTransform.pivot = BRc;
+            lethalCount = MakeText("LethalCount", row, BRc, new Vector2(-124f, 4f), new Vector2(50f, 32f), 26, TextAnchor.LowerRight);
+            lethalCount.fontStyle = FontStyle.Bold;
+            tacticalIcon = MakeImage("TacticalIcon", row, BRc, BRc, new Vector2(-74f, 8f), new Vector2(14f, 24f), new Color(0.82f, 0.84f, 0.86f));
+            tacticalIcon.rectTransform.pivot = BRc;
+            tacticalCount = MakeText("TacticalCount", row, BRc, new Vector2(-18f, 4f), new Vector2(50f, 32f), 26, TextAnchor.LowerRight);
+            tacticalCount.fontStyle = FontStyle.Bold;
+
+            // flashbang white-out, over everything
+            flashWhite = MakeImage("FlashWhite", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, 0f));
+        }
+
+        // read-only view of the grenade display (used by the automated play test)
+        public string LethalCountShown => lethalCount != null ? lethalCount.text : "";
+        public string TacticalCountShown => tacticalCount != null ? tacticalCount.text : "";
+        public float FlashWhiteShown => flashWhite != null ? flashWhite.color.a : 0f;
+        public bool ThrowablesRowVisible => throwRow != null && throwRow.activeSelf;
+
+        private static readonly Color FragColor = new Color(0.42f, 0.5f, 0.3f);
+        private static readonly Color MolotovColor = new Color(1f, 0.55f, 0.15f);
+
+        private void UpdateThrowables(bool dead)
+        {
+            if (flashWhite != null)
+            {
+                float blind = throwing != null && !dead ? throwing.BlindAmount : 0f;
+                flashWhite.color = new Color(1f, 1f, 1f, blind);
+            }
+            if (throwRow == null) return;
+            bool show = throwables != null && !dead;
+            if (throwRow.activeSelf != show) throwRow.SetActive(show);
+            if (!show) return;
+            bool molotov = throwables.LethalKind == ThrowableKind.Molotov;
+            int l = throwables.LethalCount, t = throwables.TacticalCount;
+            lethalIcon.sprite = molotov ? WhiteSprite() : DiscSprite();
+            lethalIcon.rectTransform.sizeDelta = molotov ? new Vector2(12f, 26f) : new Vector2(22f, 22f);
+            Color lc = molotov ? MolotovColor : FragColor;
+            lethalIcon.color = l > 0 ? lc : new Color(lc.r, lc.g, lc.b, 0.3f);
+            tacticalIcon.color = t > 0 ? new Color(0.82f, 0.84f, 0.86f) : new Color(0.82f, 0.84f, 0.86f, 0.3f);
+            lethalCount.text = "x" + l;
+            tacticalCount.text = "x" + t;
+            lethalCount.color = l > 0 ? AmmoWhite : AmmoLow;
+            tacticalCount.color = t > 0 ? AmmoWhite : new Color(0.6f, 0.6f, 0.6f);
         }
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);

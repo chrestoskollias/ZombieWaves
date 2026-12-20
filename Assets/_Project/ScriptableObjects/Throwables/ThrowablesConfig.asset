@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 160500fb3edc5b54eaf31aaef35062cb, type: 3}
+  m_Name: ThrowablesConfig
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.ThrowablesConfig
+  fragPrefab: {fileID: 4307241867793819116, guid: 9391ac040333d194c8e1f7bcc02641d8, type: 3}
+  molotovPrefab: {fileID: 8213234195798757882, guid: bcacce9c9ee575a4c9bbe6187b00ff1a, type: 3}
+  flashbangPrefab: {fileID: 6243756087867056476, guid: 2b395c6803bdf8e4d94e45b46ad4c681, type: 3}
+  fragModel: {fileID: 1522265277867993594, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+  molotovModel: {fileID: 7235294582235028265, guid: 652e5540345572642a7e433a479e78a0, type: 3}
+  flashbangModel: {fileID: 2738618815385818464, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
+  fireMaterial: {fileID: 2100000, guid: b21db3bc526e4a246a94ce0782d8d64b, type: 2}
+  smokeMaterial: {fileID: 2100000, guid: 85878674e4c3fc74099917dc2e179abb, type: 2}
+  sparkMaterial: {fileID: 2100000, guid: 4a07a5349c93c174c9ccac70b1a2a3be, type: 2}
+  flashMaterial: {fileID: 2100000, guid: 08d2f44ca068e9148a47e423e61be405, type: 2}
+  throwDuration: 0.8
+  releaseTime: 0.34
+  throwSpeed: 15
+  throwLift: 9
+  startingLethals: 2
+  maxLethals: 4
+  lethalsPerRound: 2
+  maxTacticals: 3
+  fragPrice: 250
+  molotovPrice: 750
+  flashbangPrice: 500
+  fragFuse: 2.5
+  fragRadius: 7
+  fragInnerRadius: 2.5
+  fragDamage: 300
+  fragSelfDamage: 75
+  fragSelfRadius: 4.5
+  fireRadius: 2.4
+  fireDuration: 8
+  fireZombieDps: 70
+  burnAfter: 2.5
+  firePlayerDps: 12
+  flashFuse: 1.6
+  stunRadius: 12
+  stunTime: 5
+  blindRadius: 20
+  blindTime: 3.5

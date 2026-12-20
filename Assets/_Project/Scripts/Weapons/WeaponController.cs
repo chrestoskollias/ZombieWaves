@@ -60,6 +60,8 @@ namespace ZombieWaves.Weapons
         public bool MeleeBusy { get; private set; }
         /// <summary>True while reviving a teammate: the gun is lowered, no shooting, aiming or reloading.</summary>
         public bool ReviveBusy { get; private set; }
+        /// <summary>Throwing a grenade: the gun is lowered like for the knife.</summary>
+        public bool ThrowBusy { get; private set; }
 
         public event Action<WeaponInstance> Fired;
         public event Action<ShotHit> Hit;
@@ -120,7 +122,7 @@ namespace ZombieWaves.Weapons
             float now = Time.time;
 
             // ---------- knife swing: the gun is lowered, nothing else happens
-            if (MeleeBusy || ReviveBusy)
+            if (MeleeBusy || ReviveBusy || ThrowBusy)
             {
                 AimAmount = Mathf.MoveTowards(AimAmount, 0f, dt / 0.08f);
                 ApplyToPlayer(player, def);
@@ -402,6 +404,17 @@ namespace ZombieWaves.Weapons
         {
             if (busy == ReviveBusy) return;
             ReviveBusy = busy;
+            if (!busy) return;
+            if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(Current); }
+            burstRemaining = 0;
+            semiQueued = false;
+        }
+
+        /// <summary>Called by ThrowController. A throw cancels a reload, like the knife.</summary>
+        public void SetThrowBusy(bool busy)
+        {
+            if (busy == ThrowBusy) return;
+            ThrowBusy = busy;
             if (!busy) return;
             if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(Current); }
             burstRemaining = 0;

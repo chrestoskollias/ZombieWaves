@@ -24,6 +24,10 @@ namespace ZombieWaves.Player
         [SerializeField] private ZombieWaves.Weapons.MeleeController melee;
         [Tooltip("Knife model in the body's right hand, shown only while slashing.")]
         [SerializeField] private GameObject handKnife;
+        [Header("Grenades")]
+        [SerializeField] private ZombieWaves.Weapons.ThrowController throwing;
+        [Tooltip("Frag, molotov and flashbang models in the body's left hand (by ThrowableKind), shown while held.")]
+        [SerializeField] private GameObject[] handThrowables = new GameObject[0];
         [Header("Revive")]
         [SerializeField] private PlayerReviveState reviveState;
         [Tooltip("Seconds to stand back up after a revive (the clip is sped up to fit).")]
@@ -36,6 +40,9 @@ namespace ZombieWaves.Player
         public const string MeleeLayer = "UpperBody";
         public const string KnifeAttackState = "KnifeAttack";
         public const string UpperEmptyState = "Empty";
+        public const string ThrowState = "ThrowGrenade";
+        // The throw clip (2.33 s): the arm is drawn back from 0.35 s and the hand lets go at about 1.0 s.
+        public const float ThrowClipStart = 0.35f, ThrowClipRelease = 1.0f;
         public const string ReviveKneelState = "ReviveKneel";
         public const string ReviveLoopState = "ReviveLoop";
         public const string ReviveStandState = "ReviveStand";
@@ -48,6 +55,7 @@ namespace ZombieWaves.Player
         private static readonly int CrawlBlendId = Animator.StringToHash("CrawlBlend");
         private static readonly int CrawlSpeedId = Animator.StringToHash("CrawlSpeed");
         private static readonly int MeleeSpeedId = Animator.StringToHash("MeleeSpeed");
+        private static readonly int ThrowSpeedId = Animator.StringToHash("ThrowSpeed");
         private int meleeLayer = -1;
         private float knifeClipLength = 1f;
         private float meleeWeight;
@@ -89,11 +97,40 @@ namespace ZombieWaves.Player
             if (melee == null) melee = GetComponent<ZombieWaves.Weapons.MeleeController>();
             if (reviveState == null) reviveState = GetComponent<PlayerReviveState>();
             if (handKnife != null) handKnife.SetActive(false);
+            if (throwing == null) throwing = GetComponent<ZombieWaves.Weapons.ThrowController>();
+            foreach (var h in handThrowables) if (h != null) h.SetActive(false);
             ApplyVisibility();
         }
 
-        private void OnEnable() { if (melee != null) melee.Started += OnKnife; }
-        private void OnDisable() { if (melee != null) melee.Started -= OnKnife; }
+        private void OnEnable()
+        {
+            if (melee != null) melee.Started += OnKnife;
+            if (throwing != null) throwing.Started += OnThrow;
+        }
+        private void OnDisable()
+        {
+            if (melee != null) melee.Started -= OnKnife;
+            if (throwing != null) throwing.Started -= OnThrow;
+        }
+
+        /// <summary>True while the body plays the grenade throw (for tests).</summary>
+        public bool PlayingThrow => meleeLayer >= 0 && animator != null
+            && (animator.GetCurrentAnimatorStateInfo(meleeLayer).IsName(ThrowState) || animator.GetNextAnimatorStateInfo(meleeLayer).IsName(ThrowState));
+
+        /// <summary>The grenade model showing in the body's left hand, if any (for tests).</summary>
+        public GameObject HandThrowableShown
+        {
+            get { foreach (var h in handThrowables) if (h != null && h.activeSelf) return h; return null; }
+        }
+
+        private void OnThrow(ZombieWaves.Weapons.ThrowableKind kind)
+        {
+            if (animator == null || meleeLayer < 0 || State != BodyState.Upright || throwing.Config == null) return;
+            // fit the clip's draw-back and throw into the game's release time, so the hand lets go as the grenade leaves
+            float speed = (ThrowClipRelease - ThrowClipStart) / Mathf.Max(0.05f, throwing.Config.releaseTime);
+            animator.SetFloat(ThrowSpeedId, speed);
+            animator.CrossFadeInFixedTime(ThrowState, 0.06f, meleeLayer, ThrowClipStart);
+        }
 
         /// <summary>True while the body plays the knife slash (for tests).</summary>
         public bool PlayingKnifeAttack => meleeLayer >= 0 && animator != null
@@ -138,6 +175,12 @@ namespace ZombieWaves.Player
             {
                 bool show = melee != null && melee.IsAttacking;
                 if (handKnife.activeSelf != show) handKnife.SetActive(show);
+            }
+            for (int i = 0; i < handThrowables.Length; i++)
+            {
+                if (handThrowables[i] == null) continue;
+                bool show = throwing != null && throwing.HoldingThrowable && (int)throwing.ThrowingKind == i;
+                if (handThrowables[i].activeSelf != show) handThrowables[i].SetActive(show);
             }
             if (animator == null || motor == null || animator.runtimeAnimatorController == null) return;
 
@@ -192,7 +235,8 @@ namespace ZombieWaves.Player
             // knife slash on the upper body: faded in only while it plays, so it never fights the walk/prone poses
             if (meleeLayer >= 0)
             {
-                bool slashing = State == BodyState.Upright && ((melee != null && melee.IsAttacking) || PlayingKnifeAttack);
+                bool slashing = State == BodyState.Upright && ((melee != null && melee.IsAttacking) || PlayingKnifeAttack
+                                                               || (throwing != null && throwing.IsThrowing));
                 meleeWeight = Mathf.MoveTowards(meleeWeight, slashing ? 1f : 0f, Time.deltaTime * 10f);
                 animator.SetLayerWeight(meleeLayer, meleeWeight);
             }

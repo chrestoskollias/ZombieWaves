@@ -18,6 +18,8 @@ namespace ZombieWaves.Weapons
         [SerializeField] private MeleeController melee;
         [Tooltip("First-person knife model: blade along +Z, grip at the origin.")]
         [SerializeField] private GameObject knifePrefab;
+        [Tooltip("Grenade throws (optional).")]
+        [SerializeField] private ThrowController throwing;
         [Tooltip("Gun in the body's hand: tracers start from it in the third-person view.")]
         [SerializeField] private BodyWeaponHolder bodyGun;
 
@@ -53,6 +55,9 @@ namespace ZombieWaves.Weapons
         private static readonly Vector3 KnifeRotFrom = new Vector3(-30f, -45f, 0f); // blade up and ahead-left, flat side to the camera
         private static readonly Vector3 KnifeRotTo = new Vector3(10f, -80f, 0f);
 
+        private readonly Transform[] throwModels = new Transform[3]; // by ThrowableKind
+        public Transform HeldThrowable { get; private set; }
+
         public Transform Knife => knife;
         public bool KnifeVisible => knife != null && knife.gameObject.activeSelf;
 
@@ -71,6 +76,20 @@ namespace ZombieWaves.Weapons
                 foreach (var c in k.GetComponentsInChildren<Collider>()) Destroy(c);
                 k.SetActive(false);
             }
+            var cfg = throwing != null ? throwing.Config : null;
+            if (cfg != null)
+                for (int i = 0; i < throwModels.Length; i++)
+                {
+                    var prefab = cfg.ModelFor((ThrowableKind)i);
+                    if (prefab == null) continue;
+                    var g = Instantiate(prefab, transform);
+                    g.name = "FP_" + (ThrowableKind)i;
+                    if (viewmodelLayer >= 0) SetLayer(g, viewmodelLayer);
+                    foreach (var r in g.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c);
+                    g.SetActive(false);
+                    throwModels[i] = g.transform;
+                }
         }
 
         private void OnEnable()
@@ -176,7 +195,7 @@ namespace ZombieWaves.Weapons
         private void LateUpdate()
         {
             if (muzzleFlash != null && muzzleFlash.activeSelf && Time.time >= flashUntil) muzzleFlash.SetActive(false);
-            float knifeLower = UpdateKnife();
+            float knifeLower = Mathf.Max(UpdateKnife(), UpdateThrow());
             if (model == null || def == null || weapons == null) return;
 
             float dt = Time.deltaTime;
@@ -266,6 +285,54 @@ namespace ZombieWaves.Weapons
             }
             knife.localPosition = pos;
             knife.localRotation = Quaternion.Euler(euler);
+            return lower;
+        }
+
+        // Throw path (left hand): up from below the screen, cocked back by the shoulder, then forward and out.
+        // (the cocked pose sits on the left of the screen, so you see the grenade before it goes)
+        private static readonly Vector3 ThrowIn = new Vector3(-0.24f, -0.45f, 0.45f);
+        private static readonly Vector3 ThrowCocked = new Vector3(-0.24f, -0.06f, 0.45f);
+        private static readonly Vector3 ThrowOut = new Vector3(0.02f, 0.1f, 0.75f);
+
+        /// <summary>Moves the grenade in the hand through the throw. Returns how far the gun should be lowered (0..1).</summary>
+        private float UpdateThrow()
+        {
+            bool throwingNow = throwing != null && throwing.IsThrowing;
+            int kind = throwingNow ? (int)throwing.ThrowingKind : -1;
+            bool inHand = throwingNow && throwing.HoldingThrowable;
+            HeldThrowable = null;
+            for (int i = 0; i < throwModels.Length; i++)
+            {
+                if (throwModels[i] == null) continue;
+                bool show = inHand && i == kind;
+                if (throwModels[i].gameObject.activeSelf != show) throwModels[i].gameObject.SetActive(show);
+                if (show) HeldThrowable = throwModels[i];
+            }
+            if (!throwingNow) return 0f;
+
+            float t = throwing.ThrowProgress;
+            float lower = t < 0.12f ? t / 0.12f : t > 0.75f ? (1f - t) / 0.25f : 1f;
+            lower = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(lower));
+            if (HeldThrowable == null) return lower;
+
+            float release = throwing.ReleaseFraction;
+            float cock = release * 0.55f;
+            Vector3 pos; Vector3 euler;
+            if (t < cock)
+            {
+                float a = Mathf.SmoothStep(0f, 1f, t / cock);
+                pos = Vector3.Lerp(ThrowIn, ThrowCocked, a);
+                euler = new Vector3(-20f * a, 20f, 10f);
+            }
+            else
+            {
+                float a = Mathf.Clamp01((t - cock) / (release - cock));
+                a = a * a; // the arm speeds up into the throw
+                pos = Vector3.Lerp(ThrowCocked, ThrowOut, a) + new Vector3(0f, 0.06f, 0f) * Mathf.Sin(a * Mathf.PI);
+                euler = new Vector3(-20f + 80f * a, 20f, 10f);
+            }
+            HeldThrowable.localPosition = pos;
+            HeldThrowable.localRotation = Quaternion.Euler(euler);
             return lower;
         }
 

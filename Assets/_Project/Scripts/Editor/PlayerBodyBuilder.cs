@@ -23,6 +23,7 @@ namespace ZombieWaves.EditorTools
         private const string ProneDir = "Assets/MoCapCentral/MC_Sample/Animations/ProneCrawl/";
         private const string SoldierDir = "Assets/Kevin Iglesias/Human Animations/Animations/";
         private const string KnifeAttackClipPath = SoldierDir + "Male/Combat/1H/HumanM@Attack1H01_R.fbx";
+        public const string ThrowClipPath = "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Grenade/HumanM@ThrowGrenade01_L.fbx";
         private const string ReviveDir = "Assets/MoCapCentral/MC_Sample/Animations/Drill/";
         // Gun-holding clips from Kevin Iglesias "Human Animations" (free): hip stance, aimed, reload
         public const string RifleHipClipPath = SoldierDir + "Male/Combat/AssaultRifle/HumanM@AssaultRifle_Aim01.fbx";
@@ -296,6 +297,19 @@ namespace ZombieWaves.EditorTools
             back.hasExitTime = true;
             back.exitTime = 0.85f;
             back.duration = 0.15f;
+
+            // Grenade throw (left hand) from the Kevin Iglesias pack, on the same upper-body layer.
+            var throwClip = AssetDatabase.LoadAllAssetsAtPath(ThrowClipPath).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+            if (throwClip == null) { Debug.LogWarning("[PlayerBodyBuilder] Grenade throw skipped: clip missing " + ThrowClipPath); return; }
+            ac.AddParameter(new AnimatorControllerParameter { name = "ThrowSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+            var throwState = layerSm.AddState(PlayerBodyAnimator.ThrowState, new Vector3(300, 200, 0));
+            throwState.motion = throwClip;
+            throwState.speedParameter = "ThrowSpeed";
+            throwState.speedParameterActive = true;
+            var throwBack = throwState.AddTransition(empty);
+            throwBack.hasExitTime = true;
+            throwBack.exitTime = 0.9f;
+            throwBack.duration = 0.15f;
         }
 
         // ------------------------------------------------------------------ body prefab

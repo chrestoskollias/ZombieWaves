@@ -63,6 +63,7 @@ namespace ZombieWaves.Zombies
         private float stateTime;
         private float nextThink;
         private float nextStaggerAllowed;
+        private float staggerDuration;   // def.staggerTime for a flinch, longer for a flashbang stun
         private bool attackLanded;
         private float nextTear;
         private bool tearLanded;
@@ -98,6 +99,10 @@ namespace ZombieWaves.Zombies
         public ZombieRagdoll Ragdoll => ragdoll;
         public ZombieGore Gore => gore;
         public bool IsDead => state == State.Dead || state == State.Inactive;
+        /// <summary>Dazed by a flashbang: stands still and can't attack until this runs out.</summary>
+        public bool IsStunned => state == State.Staggered && stunned;
+        public float StunTimeLeft => IsStunned ? Mathf.Max(0f, staggerDuration - stateTime) : 0f;
+        private bool stunned, stunIdle;
         public int BoardsTorn { get; private set; }
         public int AttacksLanded { get; private set; }
         /// <summary>Ground speed for this life (the type's speed times the round's speed-up).</summary>
@@ -179,6 +184,7 @@ namespace ZombieWaves.Zombies
             BoardsTorn = 0;
             AttacksLanded = 0;
             nextStaggerAllowed = 0f;
+            stunned = false;
             vaultStarted = false;
             if (climb != null) climb.End();
 
@@ -232,7 +238,9 @@ namespace ZombieWaves.Zombies
                 case State.Vaulting: UpdateVaulting(); break;
                 case State.Attacking: UpdateAttacking(dt); break;
                 case State.Staggered:
-                    if (stateTime >= def.staggerTime) { SetState(State.Chasing); Think(); Play(LocomotionHash, 0.2f); }
+                    if (stateTime >= staggerDuration) { stunned = false; SetState(State.Chasing); Think(); Play(LocomotionHash, 0.2f); }
+                    // dazed: after the flinch it sways on the spot (standing idle) until the stun wears off
+                    else if (stunned && !stunIdle && stateTime >= def.staggerTime + 0.1f) { stunIdle = true; Play(LocomotionHash, 0.35f); }
                     break;
                 case State.Dead:
                     if (placeholderBody != null)
@@ -528,15 +536,35 @@ namespace ZombieWaves.Zombies
         private void OnDamaged(DamageInfo info, float left)
         {
             if (IsDead) return;
-            if (left > 0f) Award(info.Source, PlayerPoints.HitPoints, "hit", false);
+            bool fire = info.WeaponId == ZombieWaves.Weapons.ThrowablesConfig.FireWeaponId;
+            if (left > 0f && !fire) Award(info.Source, PlayerPoints.HitPoints, "hit", false); // burning pays on the kill only
 
-            if (left > 0f && info.Amount >= def.staggerDamage && Time.time >= nextStaggerAllowed && state != State.Vaulting)
+            if (left > 0f && !fire && !IsStunned && info.Amount >= def.staggerDamage && Time.time >= nextStaggerAllowed && state != State.Vaulting)
             {
                 nextStaggerAllowed = Time.time + def.staggerCooldown;
                 if (state == State.Tearing && !tearLanded) tearLanded = true; // the swing is cancelled
+                stunned = false;
+                staggerDuration = def.staggerTime;
                 SetState(State.Staggered);
                 Play(HitHash, 0.05f);
             }
+        }
+
+        /// <summary>
+        /// Flashbang: the zombie flinches and stands there dazed for this long (no attacking). Zombies climbing
+        /// in through a window, still rising out of the ground, or dead aren't affected. True if it took.
+        /// </summary>
+        public bool Stun(float seconds)
+        {
+            if (IsDead || state == State.Spawning || state == State.Vaulting || seconds <= 0f) return false;
+            if (IsStunned && StunTimeLeft >= seconds) return true;
+            if (state == State.Tearing && !tearLanded) tearLanded = true; // the swing at the boards is cancelled
+            stunned = true;
+            stunIdle = false;
+            staggerDuration = seconds;
+            SetState(State.Staggered);
+            Play(HitHash, 0.05f);
+            return true;
         }
 
         private void OnDied(DamageInfo info)

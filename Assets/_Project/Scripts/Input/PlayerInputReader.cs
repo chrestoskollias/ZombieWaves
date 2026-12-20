@@ -20,7 +20,7 @@ namespace ZombieWaves.Input
         [SerializeField] private float gamepadLookSpeed = 160f;
         [SerializeField] private bool invertY;
 
-        private InputAction move, look, lookPad, fire, aim, reload, interact, switchWeapon, weapon1, weapon2, sprint, crouch, prone, melee, jump, pause;
+        private InputAction move, look, lookPad, fire, aim, reload, interact, switchWeapon, weapon1, weapon2, sprint, crouch, prone, melee, lethal, tactical, jump, pause;
         private InputActionMap map;
 
         public PlayerInputFrame Current { get; private set; }
@@ -53,6 +53,8 @@ namespace ZombieWaves.Input
             crouch = map.FindAction("Crouch", true);
             prone = map.FindAction("Prone", true);
             melee = map.FindAction("Melee", true);
+            lethal = map.FindAction("Lethal", true);
+            tactical = map.FindAction("Tactical", true);
             jump = map.FindAction("Jump", true);
             pause = map.FindAction("Pause", true);
         }
@@ -90,6 +92,8 @@ namespace ZombieWaves.Input
                 f.CrouchHeld = crouch.IsPressed();
                 f.PronePressed = prone.WasPressedThisFrame();
                 f.MeleePressed = melee.WasPressedThisFrame();
+                f.LethalPressed = lethal.WasPressedThisFrame();
+                f.TacticalPressed = tactical.WasPressedThisFrame();
                 f.JumpPressed = jump.WasPressedThisFrame();
             }
             Current = f;

@@ -26,6 +26,8 @@ namespace ZombieWaves.Input
         public bool CrouchHeld;     // holding crouch drops to prone
         public bool PronePressed;   // toggles prone
         public bool MeleePressed;   // knife (E / right stick press)
+        public bool LethalPressed;  // throw a frag grenade or molotov (G / right bumper)
+        public bool TacticalPressed; // throw a flashbang (T / D-pad up)
         public bool JumpPressed;
         public bool PausePressed;
     }

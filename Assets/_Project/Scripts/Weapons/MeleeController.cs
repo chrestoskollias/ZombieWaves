@@ -76,7 +76,7 @@ namespace ZombieWaves.Weapons
 
         private bool CanStart()
         {
-            if (weapons != null && (weapons.IsSwitching || weapons.ReviveBusy)) return false;
+            if (weapons != null && (weapons.IsSwitching || weapons.ReviveBusy || weapons.ThrowBusy)) return false;
             if (motor != null && motor.IsChangingStance) return false;
             return true;
         }
