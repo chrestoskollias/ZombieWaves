@@ -6,7 +6,7 @@ namespace ZombieWaves.EditorTools
     /// <summary>Makes sure the project has the physics/render layers the game uses.</summary>
     public static class ProjectLayers
     {
-        public static readonly string[] Required = { "Player", "Viewmodel", "Enemy", "Interactable" };
+        public static readonly string[] Required = { "Player", "Viewmodel", "Enemy", "Interactable", "Ragdoll" };
 
         [MenuItem("ZombieWaves/Setup/Ensure Layers")]
         public static void Ensure()

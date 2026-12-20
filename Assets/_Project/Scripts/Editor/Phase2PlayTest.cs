@@ -223,16 +223,19 @@ namespace ZombieWaves.EditorTools
             yield return null;
             Check("Kill gives +60 points (not +70)", points.Points - p0 == PlayerPoints.KillPoints, $"+{points.Points - p0}");
             Check("Kill is counted", points.Kills == k0 + 1 && spawner.TotalKilled == killed0 + 1, $"kills {points.Kills}, spawner {spawner.TotalKilled}");
-            Check("Dead zombie stops and drops its colliders", z.CurrentState == ZombieController.State.Dead && !z.GetComponent<NavMeshAgent>().enabled && z.GetComponentsInChildren<Collider>().All(c => !c.enabled), $"state {z.CurrentState}");
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            Check("Dead zombie stops and its body no longer blocks (no colliders left on the Enemy layer)", z.CurrentState == ZombieController.State.Dead && !z.GetComponent<NavMeshAgent>().enabled
+                  && z.GetComponentsInChildren<Collider>().All(c => !c.enabled || c.gameObject.layer != enemyLayer), $"state {z.CurrentState}");
             yield return Wait(0.3f);
-            Check("Death animation plays", z.Animator.GetCurrentAnimatorStateInfo(0).IsName(ZombieController.DeathState) || z.Animator.GetNextAnimatorStateInfo(0).IsName(ZombieController.DeathState), "Death state");
+            Check("Death turns the body into a physics ragdoll", z.Ragdoll != null && z.Ragdoll.Active && !z.Animator.enabled, $"ragdoll {(z.Ragdoll != null && z.Ragdoll.Active)}");
             yield return Wait(4.0f);
             Check("Body stays for ~5 s", z.gameObject.activeSelf, "still visible at 4.3 s");
             yield return Wait(1.2f);
             Check("Body despawns back into the pool after 5 s", !z.gameObject.activeSelf && spawner.PooledCount(walker) == pooled0 + 1 && spawner.AliveCount == 0, $"active {z.gameObject.activeSelf}, pooled {spawner.PooledCount(walker)}");
 
             var again = spawner.Spawn(walker, new Vector3(-27f, 0f, -6f), Quaternion.identity);
-            Check("Pool reuses zombies instead of creating new ones", again == z && Mathf.Approximately(again.Health.Current, walker.maxHealth) && again.GetComponentsInChildren<Collider>().All(c => c.enabled), $"same {again == z}, hp {again.Health.Current}");
+            Check("Pool reuses zombies instead of creating new ones", again == z && Mathf.Approximately(again.Health.Current, walker.maxHealth)
+                  && again.GetComponentsInChildren<Collider>(true).All(c => c.enabled != again.Ragdoll.IsRagdollOnly(c)) && !again.Ragdoll.Active, $"same {again == z}, hp {again.Health.Current}");
             again.Despawn();
         }
 

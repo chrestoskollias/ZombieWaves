@@ -251,7 +251,8 @@ namespace ZombieWaves.Player
             Vector3 bottom = transform.position + Vector3.up * (currentHeight - radius);
             float distance = height - currentHeight + 0.05f;
             if (distance <= 0f) return true;
-            int mask = ~(1 << gameObject.layer);
+            int rag = LayerMask.NameToLayer("Ragdoll");
+            int mask = ~((1 << gameObject.layer) | (rag >= 0 ? 1 << rag : 0)); // corpses don't stop you standing up
             return !Physics.SphereCast(bottom, radius, Vector3.up, out _, distance, mask, QueryTriggerInteraction.Ignore);
         }
 

@@ -17,7 +17,8 @@ namespace ZombieWaves.Zombies
     ///   Vaulting  -> climbs through the open window, then chases again
     ///   Attacking -> wind-up swing (dodgeable), damage lands at the end of the wind-up
     ///   Staggered -> flinches after a big hit
-    ///   Dead      -> plays the death, then goes back to the pool after 5 s
+    ///   Dead      -> goes limp as a physics ragdoll (limbs may be torn off), sinks into the floor
+    ///                in its last second and goes back to the pool after 5 s
     ///
     /// The hit lands on a timer that is synced to the attack animation (the animation is
     /// sped up so its impact frame matches the wind-up). That keeps damage working when
@@ -45,10 +46,15 @@ namespace ZombieWaves.Zombies
         [SerializeField] private float thinkInterval = 0.5f;
         [SerializeField] private float spawnTime = 0.6f;
         [SerializeField] private float despawnDelay = 5f;
+        [Tooltip("Seconds at the end of the despawn delay in which the body sinks into the floor.")]
+        [SerializeField] private float sinkTime = 1f;
+        [SerializeField] private float sinkDepth = 0.6f;
 
         private NavMeshAgent agent;
         private Health health;
         private Collider[] colliders;
+        private ZombieRagdoll ragdoll;
+        private ZombieGore gore;
         private ZombieSpawner spawner;
         private NavMeshPath path;
 
@@ -87,6 +93,8 @@ namespace ZombieWaves.Zombies
         public PlayerHealth Target { get; private set; }
         public Barricade TargetBarricade => barricade;
         public Animator Animator => animator;
+        public ZombieRagdoll Ragdoll => ragdoll;
+        public ZombieGore Gore => gore;
         public bool IsDead => state == State.Dead || state == State.Inactive;
         public int BoardsTorn { get; private set; }
         public int AttacksLanded { get; private set; }
@@ -100,7 +108,11 @@ namespace ZombieWaves.Zombies
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
+            ragdoll = GetComponent<ZombieRagdoll>();
+            gore = GetComponent<ZombieGore>();
             colliders = GetComponentsInChildren<Collider>(true);
+            // Hand/foot colliders that only the ragdoll uses stay off while the zombie is alive.
+            if (ragdoll != null) colliders = Array.FindAll(colliders, c => !ragdoll.IsRagdollOnly(c));
             path = new NavMeshPath();
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (placeholderBody != null) placeholderRest = placeholderBody.localRotation;
@@ -139,6 +151,8 @@ namespace ZombieWaves.Zombies
         {
             def = definition;
             spawner = owner;
+            if (gore != null) gore.Clear();
+            if (ragdoll != null) { ragdoll.ResetToRest(); ragdoll.SetSize(def.scale); }
             transform.SetPositionAndRotation(position, rotation);
             transform.localScale = Vector3.one * def.scale;
 
@@ -219,6 +233,13 @@ namespace ZombieWaves.Zombies
                 case State.Dead:
                     if (placeholderBody != null)
                         placeholderBody.localRotation = Quaternion.Slerp(placeholderBody.localRotation, placeholderRest * Quaternion.Euler(-85f, 0f, 0f), dt * 6f);
+                    if (ragdoll != null && ragdoll.Active && Time.time >= despawnAt - sinkTime)
+                    {
+                        ragdoll.BeginSink();
+                        float step = sinkDepth / Mathf.Max(0.05f, sinkTime) * dt;
+                        transform.position += Vector3.down * step;
+                        if (gore != null) gore.Sink(step);
+                    }
                     if (Time.time >= despawnAt) Despawn();
                     break;
             }
@@ -509,7 +530,11 @@ namespace ZombieWaves.Zombies
             foreach (var c in colliders) if (c != null) c.enabled = false; // bodies don't block players or bullets
             SetState(State.Dead);
             despawnAt = Time.time + despawnDelay;
-            Play(DeathHash, 0.05f);
+            if (ragdoll != null && ragdoll.Activate(info, gore != null ? gore.FrameDamage : info.Amount))
+            {
+                if (gore != null) gore.OnKilled(info);
+            }
+            else Play(DeathHash, 0.05f);
             Killed?.Invoke(this, info);
             if (spawner != null) spawner.NotifyKilled(this, info);
         }
@@ -528,6 +553,10 @@ namespace ZombieWaves.Zombies
         {
             state = State.Inactive;
             if (agent.enabled) agent.enabled = false;
+            // Whole again and in the rest pose before going back to the pool: the ragdoll joints are
+            // rebuilt from this pose when the zombie is re-used.
+            if (gore != null) gore.Clear();
+            if (ragdoll != null) ragdoll.ResetToRest();
             if (spawner != null) spawner.Return(this);
             else Destroy(gameObject);
         }

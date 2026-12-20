@@ -32,6 +32,7 @@ namespace ZombieWaves.Combat
             if (owner == null) return;
             info.Amount *= damageMultiplier;
             info.IsHeadshot |= isHead;
+            if (info.HitPart == null) info.HitPart = this;
             owner.TakeDamage(info);
         }
 

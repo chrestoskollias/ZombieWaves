@@ -162,6 +162,7 @@ namespace ZombieWaves.EditorTools
             yield return Wait(0.2f);
             yield return Place(new Vector3(-1.5f, 0.05f, 6f), 180f, 0f);
             int p0 = points.Points, k0 = points.Kills, hits0 = melee.HitCount;
+            string before = $"before the slash: dead {z.IsDead}, health {z.Health.Current:F0}, state {z.CurrentState}, distance {Vector3.Distance(z.transform.position, player.transform.position):F2} m";
             pulseMelee = true;
             yield return null; yield return null;
             Check("Pressing the knife starts a slash", melee.IsAttacking && weapons.MeleeBusy, $"attacking {melee.IsAttacking}, gun put away {weapons.MeleeBusy}");
@@ -170,7 +171,7 @@ namespace ZombieWaves.EditorTools
             var handKnife = new SerializedObject(body).FindProperty("handKnife").objectReferenceValue as GameObject;
             Check("Body knife shows and the body plays the slash", handKnife.activeSelf && body.PlayingKnifeAttack, $"knife {handKnife.activeSelf}, slash {body.PlayingKnifeAttack}");
             yield return Wait(0.2f);
-            Check("One slash kills a round 1 zombie", z.IsDead && melee.HitCount == hits0 + 1, $"dead {z.IsDead}, health {z.Health.Current:F0}");
+            Check("One slash kills a round 1 zombie", z.IsDead && melee.HitCount == hits0 + 1, $"dead {z.IsDead}, health {z.Health.Current:F0}, hits +{melee.HitCount - hits0}; {before}");
             Check("A knife kill pays 130 points and counts as a kill", points.Points - p0 == PlayerPoints.KnifeKillPoints && points.Kills == k0 + 1, $"+{points.Points - p0}, kills +{points.Kills - k0}");
             yield return Wait(melee.Duration);
             Check("Slash ends: knife put away, gun back", !melee.IsAttacking && !weapons.MeleeBusy && !viewmodel.KnifeVisible && !handKnife.activeSelf,

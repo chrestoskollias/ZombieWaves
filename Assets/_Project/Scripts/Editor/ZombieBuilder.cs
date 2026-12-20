@@ -84,6 +84,7 @@ namespace ZombieWaves.EditorTools
             brute.prefab = BuildPrefab("brute", ShirtModel, controller, clips, attackImpact, null, keepShirt: false);
             foreach (var d in new[] { walker, runner, brute }) EditorUtility.SetDirty(d);
             AssetDatabase.SaveAssets();
+            GoreBuilder.BuildAll(); // the prefabs were made from scratch: add the ragdoll and gore again
 
             PlaceSpawner(new[] { walker, runner, brute });
             Debug.Log($"[ZombieBuilder] Phase 2 zombies built (attack impact at {attackImpact:F2}s of {clips.attack.length:F2}s).");
