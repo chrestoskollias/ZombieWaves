@@ -28,6 +28,9 @@ namespace ZombieWaves.Interaction
         /// <summary>COD rule: ammo for a wall gun you carry costs half its price.</summary>
         public static int AmmoCostFor(int gunCost) => Mathf.CeilToInt(gunCost * 0.5f);
 
+        /// <summary>Ammo for the upgraded version of a wall gun costs this much.</summary>
+        public const int UpgradedAmmoCost = 2500;
+
         private void Awake()
         {
             if (nameLabel != null) SetLabelAlpha(0f);
@@ -69,7 +72,8 @@ namespace ZombieWaves.Interaction
 
         private static bool AmmoFull(WeaponInstance w) => w.MagazineFull && w.ReserveAmmo >= w.Definition.maxReserveAmmo;
 
-        private int PriceFor(PlayerController player) => Owns(player, out _) ? AmmoCost : cost;
+        private int PriceFor(PlayerController player) =>
+            Owns(player, out var owned) ? (owned.Definition.IsUpgraded ? UpgradedAmmoCost : AmmoCost) : cost;
 
         public bool CanInteract(PlayerController player)
         {
@@ -84,7 +88,10 @@ namespace ZombieWaves.Interaction
         {
             if (weapon == null) return null;
             if (Owns(player, out var owned))
-                return AmmoFull(owned) ? $"{weapon.displayName} ammo is full" : $"Press F to buy {weapon.displayName} ammo [Cost: {AmmoCost}]";
+            {
+                string n = owned.Definition.displayName; // the upgraded name if you carry the upgraded gun
+                return AmmoFull(owned) ? $"{n} ammo is full" : $"Press F to buy {n} ammo [Cost: {PriceFor(player)}]";
+            }
             return $"Press F to buy {weapon.displayName} [Cost: {cost}]";
         }
 

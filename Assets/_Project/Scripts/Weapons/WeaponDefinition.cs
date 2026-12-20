@@ -72,6 +72,12 @@ namespace ZombieWaves.Weapons
         public float chainRadius = 6f;
         [Range(0f, 1f)] public float chainDamageFalloff = 0.7f;
 
+        [Header("Upgrade")]
+        [Tooltip("What the Upgrade Forge turns this gun into (empty = it can't be upgraded).")]
+        public WeaponDefinition upgradedVersion;
+        [Tooltip("Only set on an upgraded gun: the normal gun it was made from.")]
+        public WeaponDefinition baseVersion;
+
         [Header("Presentation")]
         public GameObject viewmodelPrefab;
         [Tooltip("Gun position relative to the camera when not aiming.")]
@@ -83,6 +89,14 @@ namespace ZombieWaves.Weapons
         public AudioClip reloadSound;
 
         public float SecondsPerShot => 60f / Mathf.Max(1f, roundsPerMinute);
+
+        /// <summary>True for a gun that came out of the Upgrade Forge.</summary>
+        public bool IsUpgraded => baseVersion != null;
+        public bool CanBeUpgraded => upgradedVersion != null && !IsUpgraded;
+        /// <summary>The normal version of this gun (itself if it isn't upgraded).</summary>
+        public WeaponDefinition BaseVersion => baseVersion != null ? baseVersion : this;
+        /// <summary>Same gun, upgraded or not.</summary>
+        public bool SameFamily(WeaponDefinition other) => other != null && other.BaseVersion == BaseVersion;
 
         public float DamageAtDistance(float distance)
         {

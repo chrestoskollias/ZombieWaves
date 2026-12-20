@@ -24,6 +24,7 @@ namespace ZombieWaves.Zombies
     /// the zombie is off-screen and is easy to run on the host only once co-op arrives.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class ZombieController : MonoBehaviour
     {
         public enum State { Inactive, Spawning, Chasing, ToWindow, Tearing, Vaulting, Attacking, Staggered, Dead }
@@ -105,16 +106,30 @@ namespace ZombieWaves.Zombies
             if (placeholderBody != null) placeholderRest = placeholderBody.localRotation;
         }
 
+        /// <summary>Instant Kill power-up: returns true while it runs. Null = off.</summary>
+        public static Func<bool> InstantKillProvider;
+
         private void OnEnable()
         {
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            health.IncomingDamageFilter = FilterDamage;
         }
 
         private void OnDisable()
         {
             health.Damaged -= OnDamaged;
             health.Died -= OnDied;
+            if (health.IncomingDamageFilter == FilterDamage) health.IncomingDamageFilter = null;
+        }
+
+        /// <summary>During Instant Kill any hit from a player kills.</summary>
+        private DamageInfo FilterDamage(DamageInfo info)
+        {
+            if (InstantKillProvider != null && InstantKillProvider() && info.Source != null
+                && info.Source.GetComponentInParent<PlayerHealth>() != null)
+                info.Amount = Mathf.Max(info.Amount, health.Current + 1f);
+            return info;
         }
 
         // ================================================================== lifecycle

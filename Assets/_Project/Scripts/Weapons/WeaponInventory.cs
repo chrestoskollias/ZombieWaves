@@ -32,17 +32,39 @@ namespace ZombieWaves.Weapons
 
         public bool Has(WeaponDefinition def) => IndexOf(def) >= 0;
 
+        /// <summary>
+        /// The slot holding this gun, counting its upgraded (or normal) version as the same gun,
+        /// so a wall-buy refills your upgraded gun and the box never offers a gun you have upgraded.
+        /// </summary>
         public int IndexOf(WeaponDefinition def)
         {
-            for (int i = 0; i < SlotCount; i++) if (slots[i] != null && slots[i].Definition == def) return i;
+            if (def == null) return -1;
+            for (int i = 0; i < SlotCount; i++) if (slots[i] != null && def.SameFamily(slots[i].Definition)) return i;
             return -1;
+        }
+
+        /// <summary>Upgrade Forge: swaps the gun in this slot for its upgraded version, fully loaded.</summary>
+        public bool Upgrade(int index)
+        {
+            var w = GetSlot(index);
+            if (w == null || !w.Definition.CanBeUpgraded) return false;
+            slots[index] = new WeaponInstance(w.Definition.upgradedVersion);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Max Ammo power-up: every gun's magazine and reserve full.</summary>
+        public void RefillAll()
+        {
+            foreach (var w in slots) w?.RefillAll();
+            Changed?.Invoke();
         }
 
         public int OtherSlot => (CurrentSlot + 1) % SlotCount;
         public bool HasOtherWeapon => slots[OtherSlot] != null;
 
         /// <summary>
-        /// Gives a gun. Already carried: refills its ammo. Free slot: goes there and is equipped.
+        /// Gives a gun. Already carried (normal or upgraded): refills that gun's ammo. Free slot: goes there and is equipped.
         /// Both full: replaces the gun in hand. Returns the slot used.
         /// </summary>
         public int Give(WeaponDefinition def)

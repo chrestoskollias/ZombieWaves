@@ -26,6 +26,9 @@ namespace ZombieWaves.Combat
         public event Action<float> Healed;
         public event Action Revived;
 
+        /// <summary>Lets the owner change a hit before it lands (Instant Kill power-up on zombies).</summary>
+        public Func<DamageInfo, DamageInfo> IncomingDamageFilter;
+
         private void Awake() => Current = maxHealth;
 
         public void SetMax(float value, bool refill)
@@ -37,6 +40,7 @@ namespace ZombieWaves.Combat
         public void TakeDamage(DamageInfo info)
         {
             if (!CanTakeDamage || info.Amount <= 0f) return;
+            if (IncomingDamageFilter != null) info = IncomingDamageFilter(info);
             Current = Mathf.Max(0f, Current - info.Amount);
             LastDamageTime = Time.time;
             Damaged?.Invoke(info, Current);

@@ -86,6 +86,7 @@ namespace ZombieWaves.EditorTools
 
             // This test drives zombies itself: switch the round system off for it.
             var roundManager = FindAnyObjectByType<ZombieWaves.Rounds.RoundManager>();
+            { var pum = FindAnyObjectByType<ZombieWaves.PowerUps.PowerUpManager>(); if (pum != null) pum.DropsEnabled = false; } // random power-ups would change points and ammo
             if (roundManager != null) roundManager.StopRounds();
 
             player = FindAnyObjectByType<PlayerController>();

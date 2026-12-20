@@ -8,6 +8,7 @@ namespace ZombieWaves.Player
     /// kills, barricades for repairs; Phase 3 spends them on walls, doors and the crate.
     /// Each player has their own total.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class PlayerPoints : MonoBehaviour
     {
         public const int HitPoints = 10;
@@ -16,6 +17,9 @@ namespace ZombieWaves.Player
         public const int RepairPoints = 10;
 
         [SerializeField] private int startingPoints = 500;
+
+        /// <summary>Double Points power-up: returns 2 while it runs. Null = always 1.</summary>
+        public static Func<int> EarnMultiplierProvider;
 
         public int Points { get; private set; }
         public int Kills { get; private set; }
@@ -28,6 +32,7 @@ namespace ZombieWaves.Player
         public void Add(int amount, string reason)
         {
             if (amount <= 0) return;
+            if (EarnMultiplierProvider != null) amount *= Mathf.Max(1, EarnMultiplierProvider());
             Points += amount;
             Changed?.Invoke(amount, Points, reason);
         }

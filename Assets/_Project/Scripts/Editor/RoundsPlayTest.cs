@@ -105,6 +105,7 @@ namespace ZombieWaves.EditorTools
             yield return null;
             player = FindAnyObjectByType<PlayerController>();
             rounds = FindAnyObjectByType<RoundManager>();
+            { var pum = FindAnyObjectByType<ZombieWaves.PowerUps.PowerUpManager>(); if (pum != null) pum.DropsEnabled = false; } // random power-ups would change points and ammo
             spawner = rounds != null ? rounds.Spawner : null;
             if (player == null || rounds == null || spawner == null)
             {

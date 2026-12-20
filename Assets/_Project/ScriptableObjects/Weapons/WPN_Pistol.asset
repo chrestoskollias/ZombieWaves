@@ -46,6 +46,8 @@ MonoBehaviour:
   chainTargets: 4
   chainRadius: 6
   chainDamageFalloff: 0.7
+  upgradedVersion: {fileID: 11400000, guid: bce182ca09dbec345a5fe4d98aac3980, type: 2}
+  baseVersion: {fileID: 0}
   viewmodelPrefab: {fileID: 7906424859507995874, guid: d198c2d3238f9d3479ecf7b9a9c526e4, type: 3}
   hipOffset: {x: 0.14, y: -0.15, z: 0.32}
   adsOffset: {x: 0, y: -0.035, z: 0.24}

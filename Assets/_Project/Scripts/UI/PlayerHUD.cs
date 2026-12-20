@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using ZombieWaves.Combat;
 using ZombieWaves.Interaction;
 using ZombieWaves.Player;
+using ZombieWaves.PowerUps;
 using ZombieWaves.Rounds;
 using ZombieWaves.Weapons;
 
@@ -23,6 +24,10 @@ namespace ZombieWaves.UI
         [SerializeField] private PlayerInteractor interactor;
         [SerializeField] private PlayerPoints points;
         [SerializeField] private RoundManager rounds;
+        [SerializeField] private PowerUpManager powerUps;
+        private Text powerUpBannerText, powerUpTimersText;
+        private string powerUpMessage;
+        private float powerUpBannerUntil;
 
         private Canvas canvas;
         private RectTransform[] crossBars = new RectTransform[4];
@@ -42,6 +47,7 @@ namespace ZombieWaves.UI
         private CanvasGroup reloadGroup;
         private Image reloadFill;
         private const int MaxPips = 40;          // magazines bigger than this show a bar instead
+        public static readonly Color UpgradedColor = new Color(0.78f, 0.45f, 1f);
         private static readonly Color AmmoWhite = new Color(0.95f, 0.95f, 0.95f);
         private static readonly Color AmmoLow = new Color(1f, 0.3f, 0.25f);
         private static readonly Color PipSpent = new Color(1f, 1f, 1f, 0.15f);
@@ -95,6 +101,7 @@ namespace ZombieWaves.UI
             spectator = GetComponent<PlayerSpectator>();
             perks = GetComponent<PlayerPerks>();
             if (rounds == null) rounds = FindAnyObjectByType<RoundManager>();
+            if (powerUps == null) powerUps = FindAnyObjectByType<PowerUpManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
             if (points != null) points.Changed += OnPointsChanged;
@@ -105,7 +112,20 @@ namespace ZombieWaves.UI
                 rounds.RoundStarted += OnRoundStarted;
                 rounds.RoundCleared += OnRoundCleared;
             }
+            if (powerUps != null) powerUps.Collected += OnPowerUpCollected;
         }
+
+        private void OnPowerUpCollected(PowerUpType type, PlayerController by)
+        {
+            powerUpMessage = PowerUpManager.DisplayName(type).ToUpperInvariant() + "!";
+            powerUpBannerUntil = Time.time + 2.5f;
+        }
+
+        // read-only view of the power-up display (used by the automated play test)
+        public string PowerUpBannerShown => powerUpBannerText != null && powerUpBannerText.enabled ? powerUpBannerText.text : "";
+        public string PowerUpTimersShown => powerUpTimersText != null ? powerUpTimersText.text : "";
+        public string WeaponNameShown => weaponText != null ? weaponText.text : "";
+        public Color WeaponNameColor => weaponText != null ? weaponText.color : Color.clear;
 
         private void OnRoundStarted(int round) => ShowBanner("ROUND " + round, 3f);
         private void OnRoundCleared(int round) => ShowBanner("ROUND " + round + " SURVIVED", 3f);
@@ -128,6 +148,7 @@ namespace ZombieWaves.UI
             if (points != null) points.Changed -= OnPointsChanged;
             if (playerHealth != null && playerHealth.Health != null) playerHealth.Health.Damaged -= OnDamaged;
             if (rounds != null) { rounds.RoundStarted -= OnRoundStarted; rounds.RoundCleared -= OnRoundCleared; }
+            if (powerUps != null) powerUps.Collected -= OnPowerUpCollected;
             if (canvas != null) Destroy(canvas.gameObject);
         }
 
@@ -191,6 +212,19 @@ namespace ZombieWaves.UI
                 float left = pointsGainUntil - Time.time;
                 pointsGainText.text = left > 0f ? "+" + pointsGainTotal : "";
                 pointsGainText.color = new Color(1f, 0.85f, 0.3f, Mathf.Clamp01(left / 0.4f));
+            }
+
+            // ---- power-ups: "MAX AMMO!" when one is picked up, and the timed ones counting down
+            if (powerUpBannerText != null)
+            {
+                float bl = powerUpBannerUntil - Time.time;
+                powerUpBannerText.enabled = bl > 0f;
+                powerUpBannerText.text = bl > 0f ? powerUpMessage : "";
+                if (bl > 0f) powerUpBannerText.color = new Color(1f, 0.85f, 0.25f, Mathf.Clamp01(bl / 0.5f));
+                var parts = new List<string>(2);
+                if (powerUps != null && powerUps.DoublePointsActive) parts.Add("DOUBLE POINTS " + Mathf.CeilToInt(powerUps.DoublePointsLeft));
+                if (powerUps != null && powerUps.InstantKillActive) parts.Add("INSTANT KILL " + Mathf.CeilToInt(powerUps.InstantKillLeft));
+                powerUpTimersText.text = string.Join("     ", parts);
             }
 
             // ---- perk icons (right of the points), in the order bought
@@ -342,6 +376,7 @@ namespace ZombieWaves.UI
             var def = w.Definition;
             bool low = w.AmmoInMagazine <= Mathf.Max(1, def.magazineSize / 4);
             weaponText.text = def.displayName.ToUpperInvariant();
+            weaponText.color = def.IsUpgraded ? UpgradedColor : new Color(0.85f, 0.85f, 0.85f); // upgraded guns show in purple
             magText.text = w.AmmoInMagazine.ToString();
             magText.color = low ? AmmoLow : AmmoWhite;
             reserveText.text = "/ " + w.ReserveAmmo;
@@ -516,6 +551,14 @@ namespace ZombieWaves.UI
 
             spectateText = MakeText("Spectate", root, new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(1000f, 140f), 26, TextAnchor.MiddleCenter);
             spectateText.enabled = false;
+
+            // power-ups: pickup banner under the round banner, timers along the bottom middle
+            powerUpBannerText = MakeText("PowerUpBanner", root, Half, new Vector2(0f, 175f), new Vector2(900f, 70f), 40, TextAnchor.MiddleCenter);
+            powerUpBannerText.fontStyle = FontStyle.Bold;
+            powerUpBannerText.enabled = false;
+            powerUpTimersText = MakeText("PowerUpTimers", root, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(900f, 40f), 26, TextAnchor.MiddleCenter);
+            powerUpTimersText.fontStyle = FontStyle.Bold;
+            powerUpTimersText.color = new Color(1f, 0.85f, 0.25f);
             hudRoot = root;
 
             gameOverBack = MakeImage("GameOverBack", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.7f));
