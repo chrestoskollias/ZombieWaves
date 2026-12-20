@@ -32,6 +32,8 @@ namespace ZombieWaves.UI
         private Canvas canvas;
         private RectTransform[] crossBars = new RectTransform[4];
         private CanvasGroup crossGroup;
+        private CanvasGroup aimReticleGroup;   // third person: shown while aiming (no gun sights to look through)
+        private RectTransform aimRing;
         private CanvasGroup hitGroup;
         private Image[] hitBars = new Image[4];
         private Text magText, reserveText, weaponText, statusText, promptText, centerText, pointsText, pointsGainText;
@@ -58,6 +60,12 @@ namespace ZombieWaves.UI
         public string StatusShown => statusText != null ? statusText.text : "";
         /// <summary>How visible the crosshair is (0 hidden, 1 shown). It hides while aiming down sights.</summary>
         public float CrosshairShown => crossGroup != null ? crossGroup.alpha : 0f;
+        /// <summary>How visible the aim reticle is (0 hidden, 1 shown). It shows while aiming in third person.</summary>
+        public float AimReticleShown => aimReticleGroup != null ? aimReticleGroup.alpha : 0f;
+        /// <summary>The aim reticle's centre on screen, in pixels.</summary>
+        public Vector2 AimReticleScreenPosition => aimRing != null ? (Vector2)RectTransformUtility.WorldToScreenPoint(null, aimRing.position) : Vector2.zero;
+        /// <summary>The aim reticle ring's diameter on screen, in pixels (it shows the current spread).</summary>
+        public float AimReticleDiameter => aimRing != null && canvas != null ? aimRing.rect.width * canvas.scaleFactor : 0f;
         public bool ReloadWheelVisible => reloadGroup != null && reloadGroup.alpha > 0.5f;
         public float ReloadWheelFill => reloadFill != null ? reloadFill.fillAmount : 0f;
         public int PipsLit { get; private set; }
@@ -184,8 +192,12 @@ namespace ZombieWaves.UI
             float aim = weapons != null ? weapons.AimAmount : 0f;
             bool sprint = player != null && player.Motor.IsSprinting;
             bool dead = playerHealth != null && playerHealth.IsDead;
-            bool hideCross = aim > 0.5f || sprint || w == null || dead || (weapons != null && weapons.ReviveBusy) || (rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver);
+            bool noAim = sprint || w == null || dead || (weapons != null && weapons.ReviveBusy) || (rounds != null && rounds.CurrentPhase == RoundManager.Phase.GameOver);
+            bool hideCross = aim > 0.5f || noAim;
             crossGroup.alpha = Mathf.MoveTowards(crossGroup.alpha, hideCross ? 0f : 1f, Time.deltaTime * 10f);
+            // Third person has no gun sights to look through, so aiming brings up a reticle instead.
+            bool showReticle = aim > 0.5f && !noAim && weapons != null && weapons.CameraBehindPlayer;
+            aimReticleGroup.alpha = Mathf.MoveTowards(aimReticleGroup.alpha, showReticle ? 1f : 0f, Time.deltaTime * 10f);
             float spread = weapons != null ? weapons.CurrentSpread : 1f;
             float fov = player != null && player.Look.Camera != null ? player.Look.Camera.fieldOfView : 75f;
             float gap = Mathf.Tan(spread * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * (Screen.height * 0.5f);
@@ -194,6 +206,8 @@ namespace ZombieWaves.UI
             crossBars[1].anchoredPosition = new Vector2(0f, -gap - 7f);
             crossBars[2].anchoredPosition = new Vector2(-gap - 7f, 0f);
             crossBars[3].anchoredPosition = new Vector2(gap + 7f, 0f);
+            float ring = Mathf.Clamp(gap * 2f + 6f / canvas.scaleFactor, 22f, 160f);
+            aimRing.sizeDelta = new Vector2(ring, ring);
             hitGroup.alpha = Time.time < hitUntil ? 1f : 0f;
 
             // ---- ammo panel (bottom right) and reload wheel
@@ -452,6 +466,16 @@ namespace ZombieWaves.UI
             crossBars[3] = MakeImage("Right", cross, Half, Half, Vector2.zero, new Vector2(10f, 2f), Color.white).rectTransform;
             MakeImage("Dot", cross, Half, Half, Vector2.zero, new Vector2(2f, 2f), Color.white);
 
+            // aim reticle for third person: a thin ring that shows the spread, and a red centre dot
+            var reticle = MakeRect("AimReticle", root, Half, Half, Vector2.zero, Vector2.zero);
+            aimReticleGroup = reticle.gameObject.AddComponent<CanvasGroup>();
+            aimReticleGroup.alpha = 0f;
+            var ringImg = MakeImage("Ring", reticle, Half, Half, Vector2.zero, new Vector2(24f, 24f), new Color(1f, 1f, 1f, 0.85f));
+            ringImg.sprite = ThinRingSprite();
+            aimRing = ringImg.rectTransform;
+            var dotImg = MakeImage("Dot", reticle, Half, Half, Vector2.zero, new Vector2(6f, 6f), new Color(1f, 0.15f, 0.1f, 1f));
+            dotImg.sprite = DiscSprite();
+
             var hit = MakeRect("HitMarker", root, Half, Half, Vector2.zero, Vector2.zero);
             hitGroup = hit.gameObject.AddComponent<CanvasGroup>();
             for (int i = 0; i < 4; i++)
@@ -594,6 +618,30 @@ namespace ZombieWaves.UI
             tex.Apply();
             ringSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
             return ringSprite;
+        }
+
+        private static Sprite thinRingSprite, discSprite;
+        /// <summary>A thin white ring (for the aim reticle), made in code.</summary>
+        private static Sprite ThinRingSprite() => thinRingSprite != null ? thinRingSprite : (thinRingSprite = CircleSprite(0.86f));
+        /// <summary>A filled white disc (for the reticle's centre dot), made in code.</summary>
+        private static Sprite DiscSprite() => discSprite != null ? discSprite : (discSprite = CircleSprite(0f));
+
+        private static Sprite CircleSprite(float innerFraction)
+        {
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            float outer = n * 0.5f - 1f, inner = outer * innerFraction;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n * 0.5f, n * 0.5f));
+                    float a = Mathf.Clamp01(outer - d + 0.5f) * (innerFraction > 0f ? Mathf.Clamp01(d - inner + 0.5f) : 1f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
         }
 
         private static void MakeFilled(Image img)

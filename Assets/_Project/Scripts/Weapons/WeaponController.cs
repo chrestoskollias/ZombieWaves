@@ -233,8 +233,7 @@ namespace ZombieWaves.Weapons
             w.AmmoInMagazine--;
             nextFireTime = Time.time + def.SecondsPerShot / Mathf.Max(0.1f, FireRateMultiplier);
 
-            Vector3 origin = aimOrigin != null ? aimOrigin.position : transform.position + Vector3.up * 1.6f;
-            Vector3 forward = aimOrigin != null ? aimOrigin.forward : transform.forward;
+            GetShotRay(def.range, out Vector3 origin, out Vector3 forward);
 
             Health firstDamaged = null;
             Vector3 firstPoint = Vector3.zero;
@@ -256,6 +255,44 @@ namespace ZombieWaves.Weapons
                 look.AddRecoil(def.recoilUp * mult, UnityEngine.Random.Range(-def.recoilSide, def.recoilSide) * mult);
             }
             Fired?.Invoke(w);
+        }
+
+        /// <summary>
+        /// True when the camera has been pulled back behind the player (third-person view):
+        /// the camera then sits away from its pivot at the player's eyes.
+        /// </summary>
+        public bool CameraBehindPlayer => aimOrigin != null && aimOrigin.parent != null && aimOrigin.localPosition.sqrMagnitude > 0.0001f;
+
+        /// <summary>
+        /// Where a shot starts and which way it goes (before spread).
+        /// First person: from the camera straight along the view.
+        /// Third person: from the player's eyes toward whatever is under the screen centre,
+        /// so the HUD reticle shows where shots land and walls behind the player never block them.
+        /// </summary>
+        public void GetShotRay(float range, out Vector3 origin, out Vector3 forward)
+        {
+            origin = aimOrigin != null ? aimOrigin.position : transform.position + Vector3.up * 1.6f;
+            forward = aimOrigin != null ? aimOrigin.forward : transform.forward;
+            if (!CameraBehindPlayer) return;
+
+            Vector3 cam = origin, view = forward;
+            Vector3 eye = aimOrigin.parent.position;
+            float skip = Mathf.Max(0f, Vector3.Dot(eye - cam, view)); // ignore anything between the camera and the player
+            Vector3 target = cam + view * (skip + range);
+            int count = Physics.RaycastNonAlloc(cam, view, HitBuffer, skip + range, hitMask, QueryTriggerInteraction.Ignore);
+            Array.Sort(HitBuffer, 0, count, RaycastDistanceComparer.Instance);
+            for (int i = 0; i < count; i++)
+            {
+                var h = HitBuffer[i];
+                if (h.distance <= skip || h.collider.transform.root == transform.root) continue;
+                var t = Hitbox.Resolve(h.collider, out _, out _);
+                if (t != null && !t.CanTakeDamage) continue; // dead bodies: bullets pass through them too
+                target = h.point;
+                break;
+            }
+            Vector3 toTarget = target - eye;
+            origin = eye;
+            if (toTarget.sqrMagnitude > 0.0025f) forward = toTarget.normalized;
         }
 
         private (Vector3 end, Health damaged, Vector3 damagedPoint) TraceBullet(Vector3 origin, Vector3 dir, WeaponDefinition def)
