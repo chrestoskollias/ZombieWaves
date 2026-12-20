@@ -56,6 +56,8 @@ namespace ZombieWaves.UI
         public string MagazineShown => magText != null ? magText.text : "";
         public string ReserveShown => reserveText != null ? reserveText.text : "";
         public string StatusShown => statusText != null ? statusText.text : "";
+        /// <summary>How visible the crosshair is (0 hidden, 1 shown). It hides while aiming down sights.</summary>
+        public float CrosshairShown => crossGroup != null ? crossGroup.alpha : 0f;
         public bool ReloadWheelVisible => reloadGroup != null && reloadGroup.alpha > 0.5f;
         public float ReloadWheelFill => reloadFill != null ? reloadFill.fillAmount : 0f;
         public int PipsLit { get; private set; }

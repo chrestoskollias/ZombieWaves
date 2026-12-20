@@ -39,6 +39,7 @@ namespace ZombieWaves.EditorTools
             ProjectLayers.Ensure();
             BuildMaterials();
             BuildWeapons();
+            IronSightsBuilder.Build();
             PlayerBodyBuilder.Build();
             PlayerPrefabBuilder.BuildPrefab();
             PlayerPrefabBuilder.PlaceInArena();

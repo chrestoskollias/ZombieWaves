@@ -50,7 +50,7 @@ MonoBehaviour:
   baseVersion: {fileID: 11400000, guid: 23dc8ec6e3b16c640acf95020eca29ac, type: 2}
   viewmodelPrefab: {fileID: 7906424859507995874, guid: d198c2d3238f9d3479ecf7b9a9c526e4, type: 3}
   hipOffset: {x: 0.14, y: -0.15, z: 0.32}
-  adsOffset: {x: 0, y: -0.035, z: 0.24}
+  adsOffset: {x: 0, y: -0.036, z: 0.24}
   tracerColor: {r: 0.78, g: 0.45, b: 1, a: 1}
   fireSound: {fileID: 0}
   reloadSound: {fileID: 0}
