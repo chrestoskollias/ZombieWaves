@@ -67,6 +67,7 @@ namespace ZombieWaves.Zombies
         private float nextTear;
         private bool tearLanded;
         private Barricade barricade;
+        private ZombieWindowClimb climb;
         private bool vaultStarted;
         private Vector3 vaultFrom, vaultMid, vaultTo;
         private Quaternion vaultRot;
@@ -78,6 +79,7 @@ namespace ZombieWaves.Zombies
         private static readonly int LocoRateId = Animator.StringToHash("LocoRate");
         private static readonly int AttackRateId = Animator.StringToHash("AttackRate");
         private static readonly int HitRateId = Animator.StringToHash("HitRate");
+        private static readonly int ClimbRateId = Animator.StringToHash("ClimbRate");
         public const string LocomotionState = "Locomotion", AttackState = "Attack", TearState = "Tear",
                             HitState = "Hit", DeathState = "Death", VaultState = "Vault";
         private static readonly int LocomotionHash = Animator.StringToHash(LocomotionState);
@@ -115,6 +117,7 @@ namespace ZombieWaves.Zombies
             if (ragdoll != null) colliders = Array.FindAll(colliders, c => !ragdoll.IsRagdollOnly(c));
             path = new NavMeshPath();
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null) climb = animator.GetComponent<ZombieWindowClimb>();
             if (placeholderBody != null) placeholderRest = placeholderBody.localRotation;
         }
 
@@ -177,6 +180,7 @@ namespace ZombieWaves.Zombies
             AttacksLanded = 0;
             nextStaggerAllowed = 0f;
             vaultStarted = false;
+            if (climb != null) climb.End();
 
             if (animator != null)
             {
@@ -443,7 +447,25 @@ namespace ZombieWaves.Zombies
                 vaultMid = new Vector3(sill.x, sill.y + 0.05f, sill.z);
                 vaultRot = Quaternion.LookRotation(Flat(vaultTo - vaultFrom), Vector3.up);
                 stateTime = 0f;
-                Play(VaultHash, 0.1f);
+                if (ClimbAnimated)
+                {
+                    // Hands on the sill, step up, crouch in the window, step down inside (ZombieWindowClimb).
+                    climb.Begin(barricade.transform, barricade.ZombieAttackPoint.position.y, barricade.PlayerRepairPoint.position.y, transform);
+                    vaultTo = climb.EndPoint;
+                    animator.SetFloat(ClimbRateId, 1f / Mathf.Max(0.1f, def.vaultTime));
+                    Play(VaultHash, 0.25f);
+                }
+                else Play(VaultHash, 0.1f);
+                return;
+            }
+
+            if (ClimbAnimated && climb.Active)
+            {
+                float u = Mathf.Clamp01(stateTime / def.vaultTime);
+                climb.Progress = u;
+                climb.RootPose(u, out var rootPos, out var rootRot);
+                transform.SetPositionAndRotation(rootPos, rootRot);
+                if (u >= 1f) FinishVault(vaultTo);
                 return;
             }
 
@@ -456,9 +478,13 @@ namespace ZombieWaves.Zombies
             if (t >= 1f) FinishVault(vaultTo);
         }
 
+        /// <summary>Animated bodies climb with ZombieWindowClimb; placeholders just glide through.</summary>
+        private bool ClimbAnimated => climb != null && animator != null && animator.isActiveAndEnabled;
+
         private void FinishVault(Vector3 at)
         {
             vaultStarted = false;
+            if (climb != null) climb.End();
             barricade = null;
             agent.enabled = true;
             if (NavMesh.SamplePosition(at, out var hit, 2f, NavMesh.AllAreas)) agent.Warp(hit.position);
@@ -519,12 +545,14 @@ namespace ZombieWaves.Zombies
             bool knife = info.WeaponId == DamageInfo.KnifeWeaponId;
             Award(info.Source, knife ? PlayerPoints.KnifeKillPoints : PlayerPoints.KillPoints, knife ? "knife kill" : "kill", true);
 
-            if (state == State.Vaulting && vaultStarted && barricade != null)
+            if (state == State.Vaulting && vaultStarted && barricade != null && !(climb != null && climb.Active))
             {
-                // Died half-way through the window: drop on the inside.
+                // A placeholder died half-way through the window: drop on the inside.
+                // (Animated zombies go limp right where they are, in the window.)
                 transform.position = barricade.PlayerRepairPoint.position;
             }
             vaultStarted = false;
+            if (climb != null) climb.End();
             if (agent.enabled && agent.isOnNavMesh) { agent.isStopped = true; agent.velocity = Vector3.zero; }
             agent.enabled = false;
             foreach (var c in colliders) if (c != null) c.enabled = false; // bodies don't block players or bullets
@@ -552,6 +580,7 @@ namespace ZombieWaves.Zombies
         public void Despawn()
         {
             state = State.Inactive;
+            if (climb != null) climb.End();
             if (agent.enabled) agent.enabled = false;
             // Whole again and in the rest pose before going back to the pool: the ragdoll joints are
             // rebuilt from this pose when the zombie is re-used.

@@ -62,21 +62,21 @@ namespace ZombieWaves.EditorTools
                 d.maxHealth = 150f; d.staggerDamage = 60f; d.staggerTime = 0.45f; d.staggerCooldown = 1.2f;
                 d.moveSpeed = 1.0f; d.runs = false; d.turnSpeed = 300f;
                 d.damage = 50f; d.attackRange = 1.4f; d.attackWindup = 0.65f; d.attackDuration = 1.4f;
-                d.tearInterval = 1.8f; d.vaultTime = 1.2f; d.scale = 1f;
+                d.tearInterval = 1.8f; d.vaultTime = 2.3f; d.scale = 1f;
             });
             var runner = Definition("runner", "Runner", d =>
             {
                 d.maxHealth = 100f; d.staggerDamage = 40f; d.staggerTime = 0.35f; d.staggerCooldown = 0.9f;
                 d.moveSpeed = 4.2f; d.runs = true; d.turnSpeed = 540f;
                 d.damage = 40f; d.attackRange = 1.5f; d.attackWindup = 0.5f; d.attackDuration = 1.1f;
-                d.tearInterval = 1.3f; d.vaultTime = 0.9f; d.scale = 1f;
+                d.tearInterval = 1.3f; d.vaultTime = 1.5f; d.scale = 1f;
             });
             var brute = Definition("brute", "Brute", d =>
             {
                 d.maxHealth = 450f; d.staggerDamage = 150f; d.staggerTime = 0.5f; d.staggerCooldown = 2.5f;
                 d.moveSpeed = 0.9f; d.runs = false; d.turnSpeed = 240f;
                 d.damage = 90f; d.attackRange = 1.7f; d.attackWindup = 0.85f; d.attackDuration = 1.7f;
-                d.tearInterval = 0.6f; d.vaultTime = 1.5f; d.scale = 1.25f;
+                d.tearInterval = 0.6f; d.vaultTime = 2.6f; d.scale = 1.25f;
             });
 
             walker.prefab = BuildPrefab("walker", ShirtModel, controller, clips, attackImpact, null, keepShirt: true);
@@ -85,6 +85,7 @@ namespace ZombieWaves.EditorTools
             foreach (var d in new[] { walker, runner, brute }) EditorUtility.SetDirty(d);
             AssetDatabase.SaveAssets();
             GoreBuilder.BuildAll(); // the prefabs were made from scratch: add the ragdoll and gore again
+            ZombieClimbBuilder.Apply(); // window climb clip, IK and climb times
 
             PlaceSpawner(new[] { walker, runner, brute });
             Debug.Log($"[ZombieBuilder] Phase 2 zombies built (attack impact at {attackImpact:F2}s of {clips.attack.length:F2}s).");

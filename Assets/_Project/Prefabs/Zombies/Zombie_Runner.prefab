@@ -4516,6 +4516,7 @@ GameObject:
   - component: {fileID: 7490084116103398001}
   - component: {fileID: 2890281758504681297}
   - component: {fileID: 6561148281574379651}
+  - component: {fileID: 6357610697717996692}
   m_Layer: 8
   m_Name: Body
   m_TagString: Untagged
@@ -4594,6 +4595,18 @@ LODGroup:
     - renderer: {fileID: 2406392599944863868}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
+--- !u!114 &6357610697717996692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6086409129586674547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b252adaed7533d4b82b2e166962a97c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Zombies.ZombieWindowClimb
 --- !u!1 &6418890096165642540
 GameObject:
   m_ObjectHideFlags: 0

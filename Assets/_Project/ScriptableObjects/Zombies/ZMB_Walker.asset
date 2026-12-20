@@ -27,5 +27,5 @@ MonoBehaviour:
   attackWindup: 0.65
   attackDuration: 1.4
   tearInterval: 1.8
-  vaultTime: 1.2
+  vaultTime: 2.3
   scale: 1
