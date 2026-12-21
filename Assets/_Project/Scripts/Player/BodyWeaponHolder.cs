@@ -209,6 +209,8 @@ namespace ZombieWaves.Player
                 var f = muzzle.Find("MuzzleFlash");
                 if (f != null) { muzzleFlash = f.gameObject; muzzleFlash.SetActive(false); }
             }
+            var parts = go.GetComponentInChildren<ZombieWaves.Weapons.GunAnimator>(true);
+            if (parts != null) parts.Bind(weapons);
             appliedShadow = (UnityEngine.Rendering.ShadowCastingMode)(-1);
             if (body != null) ApplyShadow();
             go.SetActive(false); // Update shows it when the body can hold it

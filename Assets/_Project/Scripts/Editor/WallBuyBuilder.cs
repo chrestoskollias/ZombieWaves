@@ -17,8 +17,9 @@ namespace ZombieWaves.EditorTools
     {
         private const string ArenaPath = "Assets/_Project/Scenes/Arena01.unity";
 
-        // Damage per second: pistol 280, Riot Pump ~280 (224 a shot, close range), SMG 368, AR 412, LMG 460 (100 round mag),
-        // Arc Caster 293 but chains to nearby zombies. Ammo is half price.
+        // Damage per second: M1911 280, Benelli M4 ~280 (224 a shot, close range), Uzi 368, M4 Carbine 412, AK-74 420 (harder hitting,
+        // more recoil), M249 460 (100 round belt). The Arc Caster (chains to nearby zombies) and the M107 are Mystery Box only.
+        // Ammo is half price.
         public static readonly Dictionary<string, int> Prices = new Dictionary<string, int>
         {
             { "pistol", 500 },
@@ -26,7 +27,9 @@ namespace ZombieWaves.EditorTools
             { "shotgun", 1200 },
             { "assault_rifle", 1400 },
             { "lmg", 1750 },
+            { "ak74", 1500 },
             { "arc_caster", 2500 },
+            { "m107", 3000 },
         };
 
         public static int PriceFor(string weaponId) => weaponId != null && Prices.TryGetValue(weaponId, out int p) ? p : 1000;

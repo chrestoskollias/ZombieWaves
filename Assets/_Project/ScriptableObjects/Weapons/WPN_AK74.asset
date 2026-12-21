@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_AK74
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: ak74
+  displayName: AK-74
+  weaponClass: 3
+  pointsCost: 1500
+  fireMode: 1
+  roundsPerMinute: 600
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 42
+  headshotMultiplier: 2
+  range: 120
+  falloffStart: 30
+  falloffEnd: 75
+  minDamageMultiplier: 0.7
+  penetration: 2
+  magazineSize: 30
+  maxReserveAmmo: 180
+  reloadTime: 2.6
+  reloadOneAtATime: 0
+  hipSpread: 2.6
+  adsSpread: 0.4
+  moveSpread: 1.5
+  recoilUp: 1
+  recoilSide: 0.42
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 52
+  adsTime: 0.24
+  moveSpeedMultiplier: 0.92
+  adsSensitivityMultiplier: 0.7
+  equipTime: 0.55
+  scoped: 0
+  special: 0
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  upgradedVersion: {fileID: 11400000, guid: f9364562342cdf348b24b0e7e96c2f1e, type: 2}
+  baseVersion: {fileID: 0}
+  viewmodelPrefab: {fileID: 7577588911320322944, guid: f385061cd01512b4a9b40f2b54ae98c0, type: 3}
+  hipOffset: {x: 0.12, y: -0.16068314, z: 0.14872827}
+  adsOffset: {x: 0, y: -0.08568314, z: 0.11372827}
+  tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

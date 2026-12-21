@@ -128,7 +128,19 @@ namespace ZombieWaves.Weapons
                 var f = muzzle.Find("MuzzleFlash");
                 if (f != null) { muzzleFlash = f.gameObject; muzzleFlash.SetActive(false); }
             }
+            GunParts = go.GetComponentInChildren<GunAnimator>(true);
+            if (GunParts != null) GunParts.Bind(weapons);
+            modelRenderers = go.GetComponentsInChildren<Renderer>(true);
+            scopeHidden = false;
         }
+
+        /// <summary>The working parts (bolt, magazine...) of the gun in your hands.</summary>
+        public GunAnimator GunParts { get; private set; }
+        private Renderer[] modelRenderers;
+        private bool scopeHidden;
+        /// <summary>Looking through a telescopic sight: the gun model is hidden and the HUD draws the scope.</summary>
+        public bool ScopeView => def != null && def.scoped && weapons != null && !weapons.CameraBehindPlayer && weapons.AimAmount > 0.92f;
+        public bool ModelHiddenForScope => scopeHidden;
 
         private void OnFired(WeaponInstance w)
         {
@@ -246,6 +258,14 @@ namespace ZombieWaves.Weapons
             float follow = 1f - Mathf.Exp(-25f * dt);
             model.localPosition = Vector3.Lerp(model.localPosition, pos, follow);
             model.localRotation = Quaternion.Slerp(model.localRotation, rot, follow);
+
+            // through the scope you see the scope picture, not the gun
+            bool hide = ScopeView;
+            if (hide != scopeHidden && modelRenderers != null)
+            {
+                scopeHidden = hide;
+                foreach (var r in modelRenderers) if (r != null && (muzzleFlash == null || !r.transform.IsChildOf(muzzleFlash.transform))) r.enabled = !hide;
+            }
         }
 
         /// <summary>Moves the knife along its slash. Returns how far the gun should be lowered (0..1).</summary>

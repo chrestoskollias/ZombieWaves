@@ -254,7 +254,7 @@ namespace ZombieWaves.EditorTools
         {
             Check("Mystery Box costs 650", box.Cost == 650, $"{box.Cost}");
             var list = box.Weapons.Where(e => e.weapon != null).ToList();
-            Check("Box holds 5 guns, never the starting pistol", list.Count == 5 && list.All(e => e.weapon.weaponClass != WeaponClass.Pistol),
+            Check("Box holds 7 guns, never the starting pistol", list.Count == 7 && list.All(e => e.weapon.weaponClass != WeaponClass.Pistol),
                   string.Join(", ", list.Select(e => $"{e.weapon.displayName} x{e.weight}")));
 
             var counts = new Dictionary<WeaponDefinition, int>();
@@ -262,7 +262,7 @@ namespace ZombieWaves.EditorTools
             for (int i = 0; i < N; i++) { var w = box.Roll(null); counts[w] = counts.TryGetValue(w, out int c) ? c + 1 : 1; }
             var arc = list.First(e => e.weapon.weaponClass == WeaponClass.Special).weapon;
             float arcShare = counts.TryGetValue(arc, out int ac) ? ac / (float)N : 0f;
-            Check("Every box gun can come out; the Arc Caster is rare (~1 in 12)", counts.Count == 5 && arcShare > 0.05f && arcShare < 0.12f,
+            Check("Every box gun can come out; the Arc Caster is rare (~1 in 17)", counts.Count == 7 && arcShare > 0.035f && arcShare < 0.085f,
                   string.Join(", ", counts.Select(kv => $"{kv.Key.displayName} {kv.Value * 100f / N:F0}%")));
 
             inventory.ResetToStartingWeapons();

@@ -143,7 +143,7 @@ namespace ZombieWaves.EditorTools
         {
             var all = AssetDatabase.FindAssets("t:WeaponDefinition").Select(g => AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(g))).ToList();
             var bases = all.Where(d => !d.IsUpgraded).ToList();
-            Check("Six normal guns, each with an upgraded version", bases.Count == 6 && bases.All(d => d.upgradedVersion != null && d.upgradedVersion.baseVersion == d && d.CanBeUpgraded),
+            Check("Eight normal guns, each with an upgraded version", bases.Count == 8 && bases.All(d => d.upgradedVersion != null && d.upgradedVersion.baseVersion == d && d.CanBeUpgraded),
                   string.Join(", ", bases.Select(d => d.displayName + "->" + (d.upgradedVersion ? d.upgradedVersion.displayName : "none"))));
             Check("Upgraded guns: new name, double damage (Arc 1.5x), 1.5x magazine, 2x reserve",
                   bases.All(d => { var u = d.upgradedVersion; return u != null && u.displayName != d.displayName
@@ -159,7 +159,7 @@ namespace ZombieWaves.EditorTools
             Check("Upgrade Forge costs 5000 and stands in the Town Square", forge.Cost == 5000 && forge.transform.position.z < -14f, forge.transform.position.ToString());
             points.ResetTo(1000);
             yield return StandAtForge();
-            Check("Forge offers to upgrade the gun in your hands", interactor.Prompt == "Press F to upgrade Service Pistol [Cost: 5000]", $"'{interactor.Prompt}'");
+            Check("Forge offers to upgrade the gun in your hands", interactor.Prompt == "Press F to upgrade M1911 [Cost: 5000]", $"'{interactor.Prompt}'");
             pulseInteract = true;
             yield return Wait(0.3f);
             Check("Can't upgrade without 5000 points", points.Points == 1000 && weapons.Current.Definition == pistol, $"points {points.Points}, gun {weapons.Current.Definition.displayName}");
@@ -223,7 +223,7 @@ namespace ZombieWaves.EditorTools
             yield return Wait(0.3f);
             Check("Pressing F while it works does nothing", points.Points == p0 && weapons.Current.Definition == ar, weapons.Current.Definition.displayName);
             yield return Wait(forge.WorkTime);
-            Check("Ready again after the work", interactor.Prompt == "Press F to upgrade Ranger AR [Cost: 5000]", $"'{interactor.Prompt}'");
+            Check("Ready again after the work", interactor.Prompt == "Press F to upgrade M4 Carbine [Cost: 5000]", $"'{interactor.Prompt}'");
             pulseInteract = true;
             yield return Wait(0.3f);
             Check("The AR becomes the Ranger Prime", weapons.Current.Definition == ar.upgradedVersion && weapons.Current.Definition.displayName == "Ranger Prime", weapons.Current.Definition.displayName);

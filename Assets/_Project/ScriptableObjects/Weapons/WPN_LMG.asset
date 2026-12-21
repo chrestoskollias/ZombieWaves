@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: WPN_LMG
   m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
   weaponId: lmg
-  displayName: Bulwark LMG
+  displayName: M249 SAW
   weaponClass: 4
   pointsCost: 3000
   fireMode: 1
@@ -42,15 +42,16 @@ MonoBehaviour:
   moveSpeedMultiplier: 0.82
   adsSensitivityMultiplier: 0.7
   equipTime: 0.8
+  scoped: 0
   special: 0
   chainTargets: 4
   chainRadius: 6
   chainDamageFalloff: 0.7
   upgradedVersion: {fileID: 11400000, guid: d74e30d976e64404a9c5bccd3bb69570, type: 2}
   baseVersion: {fileID: 0}
-  viewmodelPrefab: {fileID: 387164424345156932, guid: 555c41ed7b38798498220a730416d58a, type: 3}
-  hipOffset: {x: 0.16, y: -0.18, z: 0.4}
-  adsOffset: {x: 0, y: -0.07, z: 0.2}
+  viewmodelPrefab: {fileID: 3185893345346056047, guid: 98bd80f0bc8798c4386c7fc58f33f23b, type: 3}
+  hipOffset: {x: 0.12, y: -0.18993384, z: 0.2037091}
+  adsOffset: {x: 0, y: -0.11493383, z: 0.1687091}
   tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
   fireSound: {fileID: 0}
   reloadSound: {fileID: 0}

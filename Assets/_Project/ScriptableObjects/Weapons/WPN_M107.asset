@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_M107
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: m107
+  displayName: M107
+  weaponClass: 6
+  pointsCost: 3000
+  fireMode: 0
+  roundsPerMinute: 80
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 320
+  headshotMultiplier: 3
+  range: 250
+  falloffStart: 150
+  falloffEnd: 250
+  minDamageMultiplier: 0.8
+  penetration: 5
+  magazineSize: 10
+  maxReserveAmmo: 40
+  reloadTime: 3.2
+  reloadOneAtATime: 0
+  hipSpread: 6
+  adsSpread: 0
+  moveSpread: 3
+  recoilUp: 6
+  recoilSide: 1.2
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 18
+  adsTime: 0.38
+  moveSpeedMultiplier: 0.85
+  adsSensitivityMultiplier: 0.3
+  equipTime: 0.9
+  scoped: 1
+  special: 0
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  upgradedVersion: {fileID: 11400000, guid: 2bf83e59df95d0445bda7bb42d472680, type: 2}
+  baseVersion: {fileID: 0}
+  viewmodelPrefab: {fileID: 4991511407494345726, guid: 47abf16f654855f4290cea7b19962cd1, type: 3}
+  hipOffset: {x: 0.12, y: -0.20969409, z: 0.09317988}
+  adsOffset: {x: 0, y: -0.13469408, z: 0.058179885}
+  tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

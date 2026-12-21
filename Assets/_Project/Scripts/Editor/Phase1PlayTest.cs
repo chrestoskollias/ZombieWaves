@@ -272,7 +272,7 @@ namespace ZombieWaves.EditorTools
             var hA = dummyA.GetComponent<Health>();
 
             var w = weapons.Current;
-            Check("Start with the Service Pistol (8 / 80)", w != null && w.Definition.weaponId == "pistol" && w.AmmoInMagazine == 8 && w.ReserveAmmo == 80,
+            Check("Start with the M1911 pistol (8 / 80)", w != null && w.Definition.weaponId == "pistol" && w.AmmoInMagazine == 8 && w.ReserveAmmo == 80,
                   w == null ? "no weapon" : $"{w.Definition.displayName} {w.AmmoInMagazine}/{w.ReserveAmmo}");
 
             int hits = 0, kills = 0;
@@ -335,13 +335,13 @@ namespace ZombieWaves.EditorTools
             yield return Place(new Vector3(arPickup.transform.position.x, 0.05f, 8.6f), 0f);
             AimAt(arPickup.transform.position);
             yield return Wait(0.4f);
-            Check("Walking up to a wall gun shows its name", arBuy.NameVisible && arLabel.GetComponent<TextMesh>().text == "Ranger AR", $"name shown {arBuy.NameVisible}");
+            Check("Walking up to a wall gun shows its name", arBuy.NameVisible && arLabel.GetComponent<TextMesh>().text == "M4 Carbine", $"name shown {arBuy.NameVisible}");
             float facing = Vector3.Dot(arLabel.forward, player.Look.Camera.transform.forward);
             Check("Wall gun name reads the right way round (not mirrored)", facing > 0.5f, $"facing {facing:F2}");
             var neighbour = GameObject.Find("WeaponPickup_shotgun").GetComponent<WeaponPickup>();
-            Check("Only the gun you're at shows its name, not its neighbour", !neighbour.NameVisible, $"Riot Pump name shown {neighbour.NameVisible}");
+            Check("Only the gun you're at shows its name, not its neighbour", !neighbour.NameVisible, $"Benelli M4 name shown {neighbour.NameVisible}");
             var interactor = player.GetComponent<PlayerInteractor>();
-            Check("Wall gun prompt shows its price", interactor != null && interactor.Prompt == "Press F to buy Ranger AR [Cost: 1400]",
+            Check("Wall gun prompt shows its price", interactor != null && interactor.Prompt == "Press F to buy M4 Carbine [Cost: 1400]",
                   interactor != null ? $"prompt '{interactor.Prompt}'" : "no interactor");
             points.ResetTo(1000);
             pulseInteract = true;
@@ -392,7 +392,7 @@ namespace ZombieWaves.EditorTools
                 yield return Wait(0.3f);
                 var ar = inv.GetSlot(inv.IndexOf(arBuy.Weapon));
                 bool partly = !ar.MagazineFull;
-                Check("Carried wall gun offers ammo for half price", interactor.Prompt == "Press F to buy Ranger AR ammo [Cost: 700]", $"prompt '{interactor.Prompt}'");
+                Check("Carried wall gun offers ammo for half price", interactor.Prompt == "Press F to buy M4 Carbine ammo [Cost: 700]", $"prompt '{interactor.Prompt}'");
                 int p0 = points.Points;
                 pulseInteract = true;
                 yield return Wait(0.5f);
@@ -400,12 +400,12 @@ namespace ZombieWaves.EditorTools
                       $"points -{p0 - points.Points}, mag {ar.AmmoInMagazine}, reserve {ar.ReserveAmmo}");
                 yield return Wait(0.3f);
                 p0 = points.Points;
-                Check("Full ammo: no charge", interactor.Prompt == "Ranger AR ammo is full", $"prompt '{interactor.Prompt}'");
+                Check("Full ammo: no charge", interactor.Prompt == "M4 Carbine ammo is full", $"prompt '{interactor.Prompt}'");
                 pulseInteract = true;
                 yield return Wait(0.4f);
                 Check("Pressing F with full ammo spends nothing", points.Points == p0, $"points {p0} -> {points.Points}");
-                int[] expect = { 500, 1000, 1200, 1400, 1750, 2500 };
-                string[] ids = { "pistol", "smg", "shotgun", "assault_rifle", "lmg", "arc_caster" };
+                int[] expect = { 500, 1000, 1200, 1400, 1750, 1500 };
+                string[] ids = { "pistol", "smg", "shotgun", "assault_rifle", "lmg", "ak74" };
                 string got = "";
                 bool all = true;
                 for (int k = 0; k < ids.Length; k++)
@@ -438,12 +438,10 @@ namespace ZombieWaves.EditorTools
             Check("Shotgun pellets deal big close damage", hpBefore - hA.Current >= 100f, $"damage {hpBefore - hA.Current:F0}");
             yield return Wait(3.5f);
 
-            // ---- special: Arc Caster chains between dummies
-            var arcPickup = GameObject.Find("WeaponPickup_arc_caster");
-            yield return Place(new Vector3(arcPickup.transform.position.x, 0.05f, 8.6f), 0f);
-            AimAt(arcPickup.transform.position);
-            yield return Wait(0.2f);
-            pulseInteract = true;
+            // ---- special: Arc Caster chains between dummies (it only comes from the Mystery Box, so hand it over)
+            Check("The Arc Caster is not on the weapon wall (Mystery Box only)", GameObject.Find("WeaponPickup_arc_caster") == null, "no wall pickup");
+            var arcDef = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/ScriptableObjects/Weapons/WPN_ArcCaster.asset");
+            inv.Select(inv.Give(arcDef), true);
             yield return Wait(1.0f);
             foreach (var d in new[] { dummyA, dummyB, dummyC }) { var hh = d.GetComponent<Health>(); if (hh.IsDead) hh.Revive(); else hh.Heal(1000f); }
             float tA = dummyA.TotalDamage, tB = dummyB.TotalDamage, tC = dummyC.TotalDamage;

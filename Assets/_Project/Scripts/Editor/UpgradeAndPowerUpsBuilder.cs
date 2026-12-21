@@ -47,6 +47,8 @@ namespace ZombieWaves.EditorTools
             ("WPN_Shotgun", "Riot Breaker"),
             ("WPN_LMG", "Bastion LMG"),
             ("WPN_ArcCaster", "Storm Caster"),
+            ("WPN_AK74", "Red Fury"),
+            ("WPN_M107", "Thunderclap"),
         };
 
         [MenuItem("ZombieWaves/Setup/Build Upgrade Forge And Power-Ups")]

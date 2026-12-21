@@ -81,9 +81,18 @@ namespace ZombieWaves.Interaction
                     var muzzle = go.transform.Find("Muzzle");
                     if (muzzle != null) Destroy(muzzle.gameObject);
                     foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+                    var parts = go.GetComponentInChildren<ZombieWaves.Weapons.GunAnimator>();
+                    if (parts != null) Destroy(parts);
                     go.transform.localPosition = Vector3.zero;
                     go.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // side on to the player
-                    go.transform.localScale = Vector3.one * 1.6f;
+                    go.transform.localScale = Vector3.one; // real size
+                    // centre the gun over the box (the models' origin is the trigger)
+                    var rs = go.GetComponentsInChildren<Renderer>();
+                    if (rs.Length > 0)
+                    {
+                        var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                        go.transform.localPosition = -display.InverseTransformPoint(b.center);
+                    }
                     go.layer = gameObject.layer;
                     go.SetActive(false);
                     models[e.weapon] = go;

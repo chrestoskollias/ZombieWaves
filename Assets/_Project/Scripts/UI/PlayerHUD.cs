@@ -221,6 +221,7 @@ namespace ZombieWaves.UI
             // ---- ammo panel (bottom right) and reload wheel
             UpdateAmmo(dead ? null : w);
             UpdateThrowables(dead);
+            UpdateScope(dead);
 
             // ---- health
             if (playerHealth != null)
@@ -623,6 +624,26 @@ namespace ZombieWaves.UI
             cookText.fontStyle = FontStyle.Bold;
             cookText.enabled = false;
 
+            // sniper scope picture (full screen while aimed through a scope)
+            scopeOverlay = MakeImage("ScopeOverlay", root, Half, Half, Vector2.zero, new Vector2(1080f, 1080f), Color.white);
+            scopeOverlay.sprite = ScopeSprite();
+            scopeOverlay.raycastTarget = false;
+            var fit = scopeOverlay.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+            fit.aspectRatio = 1f;
+            scopeOverlay.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+            scopeOverlay.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            scopeOverlay.rectTransform.sizeDelta = Vector2.zero;
+            for (int side = 0; side < 2; side++)
+            {
+                // black either side of the round lens, out to the screen edges
+                var scopeSide = MakeImage(side == 0 ? "Left" : "Right", scopeOverlay.transform, new Vector2(side, 0f), new Vector2(side, 1f), Vector2.zero, new Vector2(4000f, 0f), Color.black);
+                scopeSide.rectTransform.pivot = new Vector2(1 - side, 0.5f);
+                scopeSide.raycastTarget = false;
+            }
+            scopeOverlay.transform.SetAsFirstSibling(); // under the rest of the HUD (points, ammo, prompts stay readable)
+            scopeOverlay.gameObject.SetActive(false);
+
             // flashbang white-out, over everything
             flashWhite = MakeImage("FlashWhite", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, 0f));
         }
@@ -633,6 +654,47 @@ namespace ZombieWaves.UI
         public float FlashWhiteShown => flashWhite != null ? flashWhite.color.a : 0f;
         public bool ThrowablesRowVisible => throwRow != null && throwRow.activeSelf;
         public string CookTextShown => cookText != null && cookText.enabled ? cookText.text : "";
+        /// <summary>The sniper scope picture is on screen.</summary>
+        public bool ScopeOverlayShown => scopeOverlay != null && scopeOverlay.gameObject.activeSelf;
+
+        private Image scopeOverlay;
+        private static Sprite scopeSprite;
+
+        private void UpdateScope(bool dead)
+        {
+            if (scopeOverlay == null) return;
+            var w = weapons != null ? weapons.Current : null;
+            bool show = !dead && w != null && w.Definition.scoped && !weapons.CameraBehindPlayer && weapons.AimAmount > 0.92f;
+            if (scopeOverlay.gameObject.activeSelf != show) scopeOverlay.gameObject.SetActive(show);
+        }
+
+        /// <summary>A round lens with black outside, fine cross hairs with thicker outer posts and a small red centre dot.</summary>
+        private static Sprite ScopeSprite()
+        {
+            if (scopeSprite != null) return scopeSprite;
+            const int N = 1024;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "ScopeOverlay" };
+            var px = new Color32[N * N];
+            float c = (N - 1) * 0.5f, lens = N * 0.47f;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01((r - lens) / 6f);              // black outside the lens, soft edge
+                    float vignette = Mathf.Clamp01((r - lens * 0.82f) / (lens * 0.18f)) * 0.55f; // darker towards the rim
+                    a = Mathf.Max(a, vignette);
+                    float ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
+                    float thick = 1.2f;
+                    if ((ax < thick || ay < thick) && r < lens) a = Mathf.Max(a, 0.9f);              // fine cross hairs
+                    if (((ax < 5f && ay > lens * 0.55f) || (ay < 5f && ax > lens * 0.55f)) && r < lens) a = 1f; // heavy outer posts
+                    px[y * N + x] = new Color32(0, 0, 0, (byte)(a * 255f));
+                    if (r < 3.5f) px[y * N + x] = new Color32(230, 30, 20, 255);                       // red centre dot
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            scopeSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
+            return scopeSprite;
+        }
 
         private static readonly Color FragColor = new Color(0.42f, 0.5f, 0.3f);
         private static readonly Color MolotovColor = new Color(1f, 0.55f, 0.15f);

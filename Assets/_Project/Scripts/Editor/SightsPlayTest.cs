@@ -13,8 +13,10 @@ namespace ZombieWaves.EditorTools
 {
     /// <summary>
     /// Automated test of aiming down sights: for every gun the front sight's tip must sit centred
-    /// in the rear notch, exactly on the screen centre where the bullets go, and the hip crosshair
-    /// must hide while aiming and come back after.
+    /// in the rear notch or aperture, exactly on the screen centre where the bullets go (a scoped gun
+    /// shows the scope picture instead), and the hip crosshair must hide while aiming and come back after.
+    /// It also checks each gun's working parts: muzzle at the barrel tip, bolt/slide/pump and trigger on a shot,
+    /// magazine out and in on a reload.
     /// Menu: ZombieWaves > Tests > Run Sights Play Test. Writes Temp/SightsPlayTest.txt.
     /// </summary>
     [InitializeOnLoad]
@@ -58,8 +60,8 @@ namespace ZombieWaves.EditorTools
     {
         private static readonly string[] Guns =
         {
-            "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_ArcCaster",
-            "WPN_Pistol_Upgraded", "WPN_AssaultRifle_Upgraded",
+            "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_AK74", "WPN_M107", "WPN_ArcCaster",
+            "WPN_Pistol_Upgraded", "WPN_AssaultRifle_Upgraded", "WPN_M107_Upgraded",
         };
 
         private PlayerController player;
@@ -70,13 +72,14 @@ namespace ZombieWaves.EditorTools
         private Camera mainCam, vmCam;
         private readonly StringBuilder report = new StringBuilder();
         private int passed, failed;
-        private bool aim, pulseFire;
+        private bool aim, pulseFire, pulseReload;
 
         private void Update()
         {
             if (player == null) return;
             var f = new PlayerInputFrame { SelectSlot = -1, AimHeld = aim };
             if (pulseFire) { f.FirePressed = true; f.FireHeld = true; pulseFire = false; }
+            if (pulseReload) { f.ReloadPressed = true; pulseReload = false; }
             player.ExternalInput = f;
         }
 
@@ -140,17 +143,54 @@ namespace ZombieWaves.EditorTools
             Check($"{n}: no third-person reticle in first person", hud.AimReticleShown < 0.05f, $"{hud.AimReticleShown:F2}");
 
             var model = viewmodel.transform.childCount > 0 ? FindModel() : null;
+            Vector2 c = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (def.scoped)
+            {
+                // through a scope: the scope picture replaces the gun, and the scope's axis is the aim line
+                var sr = model != null ? model.Find("IronSights/ScopeRear") : null;
+                var sf = model != null ? model.Find("IronSights/ScopeFront") : null;
+                Check($"{n}: gun has a scope", sr != null && sf != null && model.Find("Model/Scope") != null, $"axis markers {sr != null && sf != null}");
+                yield return new WaitForEndOfFrame();
+                Check($"{n}: aimed in, the scope view fills the screen and the gun model hides", hud.ScopeOverlayShown && viewmodel.ScopeView && viewmodel.ModelHiddenForScope,
+                      $"overlay {hud.ScopeOverlayShown}, scope view {viewmodel.ScopeView}, model hidden {viewmodel.ModelHiddenForScope}");
+                Check($"{n}: zooms right in through the scope", mainCam.fieldOfView < def.adsFieldOfView + 1f, $"FOV {mainCam.fieldOfView:F1}");
+                if (sr != null && sf != null)
+                {
+                    float worst = 0f;
+                    float end2 = Time.time + 0.4f;
+                    while (Time.time < end2)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        foreach (var m in new[] { sr, sf })
+                        {
+                            Vector3 sp = vmCam.WorldToScreenPoint(m.position);
+                            worst = Mathf.Max(worst, Vector2.Distance(new Vector2(sp.x, sp.y), c));
+                        }
+                    }
+                    Check($"{n}: the scope's axis is the aim line (both lenses on the screen centre)", worst <= 3f, $"worst {worst:F1} px off");
+                }
+                aim = false;
+                yield return Wait(0.12f);
+                Check($"{n}: starting to lower the gun drops the scope view straight away", !hud.ScopeOverlayShown && !viewmodel.ModelHiddenForScope,
+                      $"overlay {hud.ScopeOverlayShown}, model hidden {viewmodel.ModelHiddenForScope}");
+                yield return Wait(def.adsTime + 0.5f);
+                Check($"{n}: crosshair comes back after aiming", hud.CrosshairShown > 0.95f, $"{hud.CrosshairShown:F2}");
+                yield return WorkingParts(def, n);
+                yield break;
+            }
+            Check($"{n}: no scope picture on an iron-sighted gun", !hud.ScopeOverlayShown && !viewmodel.ModelHiddenForScope, $"overlay {hud.ScopeOverlayShown}");
+
             var dot = model != null ? model.Find("IronSights/FrontDot") : null;
             var earL = model != null ? model.Find("IronSights/RearEarL") : null;
             var earR = model != null ? model.Find("IronSights/RearEarR") : null;
-            Check($"{n}: gun has a front sight with a bright tip and a notched rear sight", dot != null && earL != null && earR != null && model.Find("SightRear") == null,
-                  $"dot {dot != null}, ears {earL != null && earR != null}");
-            if (dot == null || earL == null || earR == null) { aim = false; yield break; }
+            var peep = model != null ? model.Find("IronSights/RearPeep") : null;
+            Check($"{n}: gun has a front sight with a bright tip and a rear notch or aperture", dot != null && ((earL != null && earR != null) || peep != null) && model.Find("SightRear") == null,
+                  $"dot {dot != null}, ears {earL != null && earR != null}, aperture {peep != null}");
+            if (dot == null || ((earL == null || earR == null) && peep == null)) { aim = false; yield break; }
 
             // measure over half a second of standing still: the sight picture must stay put
-            float worstDot = 0f, worstAngle = 0f, highestEar = float.MinValue;
+            float worstDot = 0f, worstAngle = 0f, highestEar = float.MinValue, worstPeep = 0f, smallestHole = float.MaxValue;
             bool notchStraddles = true;
-            Vector2 c = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             float end = Time.time + 0.5f;
             while (Time.time < end)
             {
@@ -159,18 +199,109 @@ namespace ZombieWaves.EditorTools
                 Vector3 s = vmCam.WorldToScreenPoint(tip);
                 worstDot = Mathf.Max(worstDot, Vector2.Distance(new Vector2(s.x, s.y), c));
                 worstAngle = Mathf.Max(worstAngle, Vector3.Angle(tip - mainCam.transform.position, mainCam.transform.forward));
-                Vector3 l = vmCam.WorldToScreenPoint(earL.TransformPoint(new Vector3(0.5f, 0.5f, -0.5f)));
-                Vector3 r = vmCam.WorldToScreenPoint(earR.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f)));
-                highestEar = Mathf.Max(highestEar, Mathf.Max(l.y, r.y) - c.y);
-                if (!(l.x < c.x - 3f && r.x > c.x + 3f)) notchStraddles = false;
+                if (peep != null)
+                {
+                    Vector3 pc = vmCam.WorldToScreenPoint(peep.position);
+                    Vector3 pe = vmCam.WorldToScreenPoint(peep.TransformPoint(new Vector3(0.5f, 0f, 0f)));
+                    worstPeep = Mathf.Max(worstPeep, Vector2.Distance(new Vector2(pc.x, pc.y), c));
+                    smallestHole = Mathf.Min(smallestHole, Mathf.Abs(pe.x - pc.x));
+                }
+                else
+                {
+                    Vector3 l = vmCam.WorldToScreenPoint(earL.TransformPoint(new Vector3(0.5f, 0.5f, -0.5f)));
+                    Vector3 r = vmCam.WorldToScreenPoint(earR.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f)));
+                    highestEar = Mathf.Max(highestEar, Mathf.Max(l.y, r.y) - c.y);
+                    if (!(l.x < c.x - 3f && r.x > c.x + 3f)) notchStraddles = false;
+                }
             }
             Check($"{n}: front sight tip sits on the screen centre (where bullets go)", worstDot <= 3f, $"worst {worstDot:F1} px off, {worstAngle:F2} deg from the aim line");
-            Check($"{n}: rear sight doesn't cover the aim point", highestEar <= 3f, $"ear tops {highestEar:F1} px from centre");
-            Check($"{n}: the tip shows through the rear notch", notchStraddles, notchStraddles ? "gap either side" : "notch not around the centre");
+            if (peep != null)
+            {
+                Check($"{n}: the rear aperture is centred on the aim point", worstPeep <= 3f, $"worst {worstPeep:F1} px off");
+                Check($"{n}: the front tip shows inside the aperture", smallestHole > 4f, $"aperture radius {smallestHole:F1} px");
+            }
+            else
+            {
+                Check($"{n}: rear sight doesn't cover the aim point", highestEar <= 3f, $"ear tops {highestEar:F1} px from centre");
+                Check($"{n}: the tip shows through the rear notch", notchStraddles, notchStraddles ? "gap either side" : "notch not around the centre");
+            }
 
             aim = false;
             yield return Wait(def.adsTime + 0.5f);
             Check($"{n}: crosshair comes back after aiming", hud.CrosshairShown > 0.95f, $"{hud.CrosshairShown:F2}");
+            yield return WorkingParts(def, n);
+        }
+
+        /// <summary>The gun's real parts move: the bolt or slide cycles on a shot, the magazine comes out on a reload.</summary>
+        private IEnumerator WorkingParts(WeaponDefinition def, string n)
+        {
+            var parts = viewmodel.GunParts;
+            if (def.weaponClass == WeaponClass.Special) { Check($"{n}: wonder weapon has no moving parts", parts == null, parts == null ? "none" : "has some"); yield break; }
+            Check($"{n}: gun has working parts, hooked up to the trigger", parts != null && parts.Bound, parts == null ? "none" : $"bound {parts.Bound}");
+            if (parts == null) yield break;
+            var model = FindModel();
+            var muzzle = model != null ? model.Find("Muzzle") : null;
+            Bounds b = default; bool first = true;
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.transform.IsChildOf(muzzle) || r.name == "FrontDot") continue;
+                if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds);
+            }
+            float ahead = muzzle != null ? Vector3.Dot(muzzle.position - b.center, model.forward) : -1f;
+            Check($"{n}: muzzle flash comes out of the barrel tip", muzzle != null && Mathf.Abs(model.InverseTransformPoint(muzzle.position).x) < 0.002f && ahead > 0.1f,
+                  muzzle == null ? "no muzzle" : $"{ahead:F2} m ahead of the middle, x {model.InverseTransformPoint(muzzle.position).x * 1000f:F1} mm");
+
+            var w = weapons.Current;
+            w.AmmoInMagazine = Mathf.Max(2, w.AmmoInMagazine);
+            float bestBolt = 0f, bestTrigger = 0f;
+            Vector3 boltRest = parts.Bolt != null ? parts.Bolt.localPosition : Vector3.zero;
+            float boltMoved = 0f;
+            pulseFire = true;
+            float end = Time.time + 0.6f;
+            while (Time.time < end)
+            {
+                yield return new WaitForEndOfFrame();
+                bestBolt = Mathf.Max(bestBolt, parts.BoltBack);
+                bestTrigger = Mathf.Max(bestTrigger, parts.TriggerPulled);
+                if (parts.Bolt != null) boltMoved = Mathf.Max(boltMoved, Vector3.Distance(parts.Bolt.localPosition, boltRest));
+            }
+            if (parts.CyclesOnShot)
+                Check($"{n}: the bolt / slide / pump works on every shot", bestBolt > 0.5f && boltMoved > 0.01f, $"{boltMoved * 1000f:F0} mm");
+            else
+                Check($"{n}: the cocking handle stays put while firing", boltMoved < 0.001f, $"{boltMoved * 1000f:F1} mm");
+            Check($"{n}: the trigger is pulled", bestTrigger > 0.5f, $"{bestTrigger:F1}");
+            yield return Wait(Mathf.Max(0.1f, 60f / def.roundsPerMinute));
+            Check($"{n}: everything is back at rest after the shot", parts.BoltBack < 0.01f && (parts.Bolt == null || Vector3.Distance(parts.Bolt.localPosition, boltRest) < 0.0005f),
+                  $"bolt {parts.BoltBack:F2}");
+
+            if (parts.Magazine == null || def.reloadOneAtATime) yield break;
+            Vector3 magRest = parts.Magazine.localPosition;
+            w.AmmoInMagazine = parts.LocksWhenEmpty ? 0 : 1;
+            if (parts.LocksWhenEmpty)
+            {
+                for (int i = 0; i < 3; i++) yield return new WaitForEndOfFrame();
+                Check($"{n}: the slide locks back on an empty magazine", parts.BoltBack > 0.99f, $"{parts.BoltBack:F2}");
+            }
+            pulseReload = true;
+            yield return null;
+            yield return null;
+            Check($"{n}: reload starts", weapons.IsReloading, $"{weapons.IsReloading}");
+            float most = 0f, mostDrop = 0f, charged = 0f; bool hidden = false;
+            end = Time.time + weapons.ReloadDuration + 0.3f;
+            while (Time.time < end)
+            {
+                yield return new WaitForEndOfFrame();
+                most = Mathf.Max(most, parts.MagazineOut);
+                if (parts.Magazine.gameObject.activeSelf) mostDrop = Mathf.Max(mostDrop, Vector3.Distance(parts.Magazine.localPosition, magRest));
+                hidden |= !parts.Magazine.gameObject.activeSelf;
+                if (weapons.IsReloading && weapons.ReloadProgress > 0.8f) charged = Mathf.Max(charged, parts.BoltBack);
+            }
+            Check($"{n}: reloading drops the magazine out and puts a fresh one in", most > 0.95f && mostDrop > 0.1f && hidden, $"out {most:F2}, {mostDrop * 100f:F0} cm, swapped {hidden}");
+            Check($"{n}: the magazine is seated again after the reload", parts.Magazine.gameObject.activeSelf && Vector3.Distance(parts.Magazine.localPosition, magRest) < 0.0005f && w.AmmoInMagazine == w.Definition.magazineSize,
+                  $"{Vector3.Distance(parts.Magazine.localPosition, magRest) * 1000f:F1} mm, ammo {w.AmmoInMagazine}");
+            if (parts.FeedCover != null) Check($"{n}: the feed cover opened for the new belt and closed again", parts.FeedCoverOpen < 0.01f, $"{parts.FeedCoverOpen:F2}");
+            if (parts.LocksWhenEmpty) Check($"{n}: the slide goes forward again at the end of the reload", parts.BoltBack < 0.01f, $"{parts.BoltBack:F2}");
+            else Check($"{n}: the bolt is charged at the end of the reload", charged > 0.5f, $"{charged:F2}");
         }
 
         private IEnumerator ThirdPerson()

@@ -14,7 +14,8 @@ namespace ZombieWaves.EditorTools
 {
     /// <summary>
     /// Builds everything Phase 1 needs besides the level:
-    /// effect materials, six greybox gun models, six WeaponDefinition assets,
+    /// effect materials, the WeaponDefinition assets (guns from Low Poly Weapons VOL.1, built by
+    /// LowPolyWeaponsBuilder, plus the greybox Arc Caster wonder weapon),
     /// the player prefab (with weapons, health, interaction, HUD) and the test props
     /// in Arena01 (dummies, weapon pickups).
     /// Menu: ZombieWaves > Setup > Build All Phase 1 Content.
@@ -38,6 +39,7 @@ namespace ZombieWaves.EditorTools
         {
             ProjectLayers.Ensure();
             BuildMaterials();
+            LowPolyWeaponsBuilder.BuildAll();
             BuildWeapons();
             IronSightsBuilder.Build();
             PlayerBodyBuilder.Build();
@@ -218,81 +220,6 @@ namespace ZombieWaves.EditorTools
             }
         }
 
-        private static GameObject BuildPistolModel()
-        {
-            var g = new GunBuilder("VM_Pistol");
-            g.Box("Slide", new Vector3(0f, 0.012f, 0.02f), new Vector3(0.03f, 0.032f, 0.19f), "GunMetal");
-            g.Box("Frame", new Vector3(0f, -0.012f, 0.03f), new Vector3(0.028f, 0.018f, 0.16f), "GunPolymer");
-            g.Box("Grip", new Vector3(0f, -0.06f, -0.04f), new Vector3(0.028f, 0.1f, 0.045f), "GunPolymer", new Vector3(-15f, 0f, 0f));
-            g.Box("TriggerGuard", new Vector3(0f, -0.03f, 0.03f), new Vector3(0.008f, 0.025f, 0.05f), "GunPolymer");
-            g.Box("SightRear", new Vector3(0f, 0.031f, -0.06f), new Vector3(0.02f, 0.008f, 0.008f), "GunMetal");
-            g.Box("SightFront", new Vector3(0f, 0.031f, 0.105f), new Vector3(0.005f, 0.008f, 0.006f), "GunMetal");
-            g.Muzzle(new Vector3(0f, 0.012f, 0.12f));
-            return g.Save(VmFolder + "/VM_Pistol.prefab");
-        }
-
-        private static GameObject BuildSmgModel()
-        {
-            var g = new GunBuilder("VM_SMG");
-            g.Box("Receiver", new Vector3(0f, 0f, 0.04f), new Vector3(0.045f, 0.06f, 0.28f), "GunPolymer");
-            g.Tube("Barrel", new Vector3(0f, 0.008f, 0.22f), 0.022f, 0.1f, "GunMetal");
-            g.Box("Magazine", new Vector3(0f, -0.1f, 0.08f), new Vector3(0.028f, 0.15f, 0.04f), "GunMetal", new Vector3(8f, 0f, 0f));
-            g.Box("Grip", new Vector3(0f, -0.07f, -0.04f), new Vector3(0.03f, 0.09f, 0.04f), "GunPolymer", new Vector3(-12f, 0f, 0f));
-            g.Box("Stock", new Vector3(0f, -0.005f, -0.17f), new Vector3(0.02f, 0.04f, 0.16f), "GunMetal");
-            g.Box("Rail", new Vector3(0f, 0.035f, 0.03f), new Vector3(0.022f, 0.01f, 0.2f), "GunMetal");
-            g.Box("SightRear", new Vector3(0f, 0.047f, -0.06f), new Vector3(0.022f, 0.016f, 0.01f), "GunMetal");
-            g.Box("SightFront", new Vector3(0f, 0.047f, 0.12f), new Vector3(0.006f, 0.016f, 0.008f), "GunMetal");
-            g.Muzzle(new Vector3(0f, 0.008f, 0.28f));
-            return g.Save(VmFolder + "/VM_SMG.prefab");
-        }
-
-        private static GameObject BuildShotgunModel()
-        {
-            var g = new GunBuilder("VM_Shotgun");
-            g.Box("Receiver", new Vector3(0f, 0f, 0.0f), new Vector3(0.048f, 0.06f, 0.2f), "GunMetal");
-            g.Tube("Barrel", new Vector3(0f, 0.012f, 0.3f), 0.026f, 0.42f, "GunMetal");
-            g.Tube("MagTube", new Vector3(0f, -0.016f, 0.25f), 0.022f, 0.32f, "GunMetal");
-            g.Box("Pump", new Vector3(0f, -0.02f, 0.2f), new Vector3(0.045f, 0.04f, 0.14f), "GunWood");
-            g.Box("Stock", new Vector3(0f, -0.03f, -0.2f), new Vector3(0.04f, 0.07f, 0.24f), "GunWood", new Vector3(8f, 0f, 0f));
-            g.Box("Bead", new Vector3(0f, 0.03f, 0.5f), new Vector3(0.006f, 0.008f, 0.006f), "GunMetal");
-            g.Box("SightRear", new Vector3(0f, 0.036f, -0.06f), new Vector3(0.02f, 0.012f, 0.01f), "GunMetal");
-            g.Muzzle(new Vector3(0f, 0.012f, 0.52f));
-            return g.Save(VmFolder + "/VM_Shotgun.prefab");
-        }
-
-        private static GameObject BuildRifleModel()
-        {
-            var g = new GunBuilder("VM_AssaultRifle");
-            g.Box("Receiver", new Vector3(0f, 0f, 0.02f), new Vector3(0.05f, 0.065f, 0.32f), "GunTan");
-            g.Box("Handguard", new Vector3(0f, 0.002f, 0.26f), new Vector3(0.048f, 0.05f, 0.18f), "GunPolymer");
-            g.Tube("Barrel", new Vector3(0f, 0.008f, 0.42f), 0.018f, 0.16f, "GunMetal");
-            g.Box("Magazine", new Vector3(0f, -0.11f, 0.08f), new Vector3(0.03f, 0.15f, 0.06f), "GunPolymer", new Vector3(15f, 0f, 0f));
-            g.Box("Grip", new Vector3(0f, -0.075f, -0.05f), new Vector3(0.03f, 0.09f, 0.04f), "GunPolymer", new Vector3(-15f, 0f, 0f));
-            g.Box("Stock", new Vector3(0f, -0.01f, -0.24f), new Vector3(0.035f, 0.06f, 0.2f), "GunPolymer");
-            g.Box("Rail", new Vector3(0f, 0.037f, 0.05f), new Vector3(0.024f, 0.01f, 0.3f), "GunMetal");
-            g.Box("SightRear", new Vector3(0f, 0.052f, -0.06f), new Vector3(0.024f, 0.02f, 0.012f), "GunMetal");
-            g.Box("SightFront", new Vector3(0f, 0.052f, 0.3f), new Vector3(0.006f, 0.02f, 0.01f), "GunMetal");
-            g.Muzzle(new Vector3(0f, 0.008f, 0.5f));
-            return g.Save(VmFolder + "/VM_AssaultRifle.prefab");
-        }
-
-        private static GameObject BuildLmgModel()
-        {
-            var g = new GunBuilder("VM_LMG");
-            g.Box("Receiver", new Vector3(0f, -0.005f, 0.03f), new Vector3(0.07f, 0.09f, 0.36f), "GunMetal");
-            g.Box("FeedCover", new Vector3(0f, 0.045f, 0.02f), new Vector3(0.068f, 0.015f, 0.16f), "GunMetal");
-            g.Tube("Barrel", new Vector3(0f, 0.005f, 0.42f), 0.026f, 0.4f, "GunMetal");
-            g.Tube("Shroud", new Vector3(0f, 0.005f, 0.3f), 0.045f, 0.18f, "GunPolymer");
-            g.Box("AmmoBox", new Vector3(-0.07f, -0.07f, 0.04f), new Vector3(0.08f, 0.1f, 0.12f), "GunTan");
-            g.Box("Grip", new Vector3(0f, -0.09f, -0.07f), new Vector3(0.032f, 0.09f, 0.045f), "GunPolymer", new Vector3(-15f, 0f, 0f));
-            g.Box("Stock", new Vector3(0f, -0.02f, -0.25f), new Vector3(0.04f, 0.08f, 0.2f), "GunPolymer");
-            g.Box("Bipod", new Vector3(0f, -0.04f, 0.5f), new Vector3(0.05f, 0.02f, 0.02f), "GunMetal");
-            g.Box("SightRear", new Vector3(0f, 0.063f, -0.06f), new Vector3(0.024f, 0.022f, 0.012f), "GunMetal");
-            g.Box("SightFront", new Vector3(0f, 0.04f, 0.55f), new Vector3(0.006f, 0.05f, 0.01f), "GunMetal");
-            g.Muzzle(new Vector3(0f, 0.005f, 0.63f));
-            return g.Save(VmFolder + "/VM_LMG.prefab");
-        }
-
         private static GameObject BuildArcCasterModel()
         {
             var g = new GunBuilder("VM_ArcCaster");
@@ -317,7 +244,7 @@ namespace ZombieWaves.EditorTools
             Directory.CreateDirectory(VmFolder);
             Directory.CreateDirectory(WeaponFolder);
 
-            var pistol = Weapon("WPN_Pistol", "pistol", "Service Pistol", WeaponClass.Pistol, 500, BuildPistolModel());
+            var pistol = Weapon("WPN_Pistol", "pistol", "M1911", WeaponClass.Pistol, 500, "VM_M1911");
             pistol.fireMode = FireMode.SemiAuto; pistol.roundsPerMinute = 420; pistol.damage = 40; pistol.headshotMultiplier = 2.5f;
             pistol.range = 60; pistol.falloffStart = 15; pistol.falloffEnd = 40; pistol.minDamageMultiplier = 0.6f;
             pistol.magazineSize = 8; pistol.maxReserveAmmo = 80; pistol.reloadTime = 1.5f;
@@ -326,7 +253,7 @@ namespace ZombieWaves.EditorTools
             pistol.moveSpeedMultiplier = 1f; pistol.equipTime = 0.35f;
             pistol.hipOffset = new Vector3(0.14f, -0.15f, 0.32f); pistol.adsOffset = new Vector3(0f, -0.035f, 0.24f);
 
-            var smg = Weapon("WPN_SMG", "smg", "Hornet SMG", WeaponClass.SMG, 1200, BuildSmgModel());
+            var smg = Weapon("WPN_SMG", "smg", "Uzi", WeaponClass.SMG, 1200, "VM_Uzi");
             smg.fireMode = FireMode.FullAuto; smg.roundsPerMinute = 850; smg.damage = 26; smg.headshotMultiplier = 2f;
             smg.range = 60; smg.falloffStart = 12; smg.falloffEnd = 35; smg.minDamageMultiplier = 0.55f;
             smg.magazineSize = 32; smg.maxReserveAmmo = 192; smg.reloadTime = 2.0f;
@@ -335,7 +262,7 @@ namespace ZombieWaves.EditorTools
             smg.moveSpeedMultiplier = 0.98f; smg.equipTime = 0.4f;
             smg.hipOffset = new Vector3(0.15f, -0.16f, 0.36f); smg.adsOffset = new Vector3(0f, -0.047f, 0.22f);
 
-            var shotgun = Weapon("WPN_Shotgun", "shotgun", "Riot Pump", WeaponClass.Shotgun, 1500, BuildShotgunModel());
+            var shotgun = Weapon("WPN_Shotgun", "shotgun", "Benelli M4", WeaponClass.Shotgun, 1500, "VM_Benelli");
             shotgun.fireMode = FireMode.SemiAuto; shotgun.roundsPerMinute = 75; shotgun.pelletsPerShot = 8; shotgun.damage = 28; shotgun.headshotMultiplier = 1.5f;
             shotgun.range = 30; shotgun.falloffStart = 6; shotgun.falloffEnd = 18; shotgun.minDamageMultiplier = 0.25f;
             shotgun.magazineSize = 6; shotgun.maxReserveAmmo = 48; shotgun.reloadTime = 0.5f; shotgun.reloadOneAtATime = true;
@@ -344,7 +271,7 @@ namespace ZombieWaves.EditorTools
             shotgun.moveSpeedMultiplier = 0.95f; shotgun.equipTime = 0.5f; shotgun.penetration = 2;
             shotgun.hipOffset = new Vector3(0.15f, -0.16f, 0.34f); shotgun.adsOffset = new Vector3(0f, -0.036f, 0.2f);
 
-            var ar = Weapon("WPN_AssaultRifle", "assault_rifle", "Ranger AR", WeaponClass.AssaultRifle, 1500, BuildRifleModel());
+            var ar = Weapon("WPN_AssaultRifle", "assault_rifle", "M4 Carbine", WeaponClass.AssaultRifle, 1500, "VM_M4");
             ar.fireMode = FireMode.FullAuto; ar.roundsPerMinute = 650; ar.damage = 38; ar.headshotMultiplier = 2f;
             ar.range = 120; ar.falloffStart = 35; ar.falloffEnd = 80; ar.minDamageMultiplier = 0.7f;
             ar.magazineSize = 30; ar.maxReserveAmmo = 210; ar.reloadTime = 2.4f;
@@ -353,7 +280,7 @@ namespace ZombieWaves.EditorTools
             ar.moveSpeedMultiplier = 0.93f; ar.equipTime = 0.5f; ar.penetration = 2;
             ar.hipOffset = new Vector3(0.15f, -0.17f, 0.38f); ar.adsOffset = new Vector3(0f, -0.052f, 0.2f);
 
-            var lmg = Weapon("WPN_LMG", "lmg", "Bulwark LMG", WeaponClass.LMG, 3000, BuildLmgModel());
+            var lmg = Weapon("WPN_LMG", "lmg", "M249 SAW", WeaponClass.LMG, 3000, "VM_M249");
             lmg.fireMode = FireMode.FullAuto; lmg.roundsPerMinute = 600; lmg.damage = 46; lmg.headshotMultiplier = 2f;
             lmg.range = 120; lmg.falloffStart = 40; lmg.falloffEnd = 90; lmg.minDamageMultiplier = 0.75f;
             lmg.magazineSize = 100; lmg.maxReserveAmmo = 400; lmg.reloadTime = 5.0f;
@@ -373,9 +300,39 @@ namespace ZombieWaves.EditorTools
             arc.tracerColor = new Color(0.5f, 0.9f, 1f);
             arc.hipOffset = new Vector3(0.15f, -0.16f, 0.36f); arc.adsOffset = new Vector3(0f, -0.05f, 0.22f);
 
-            foreach (var w in new[] { pistol, smg, shotgun, ar, lmg, arc }) EditorUtility.SetDirty(w);
+            var ak = Weapon("WPN_AK74", "ak74", "AK-74", WeaponClass.AssaultRifle, 1500, "VM_AK74");
+            ak.fireMode = FireMode.FullAuto; ak.roundsPerMinute = 600; ak.damage = 42; ak.headshotMultiplier = 2f;
+            ak.range = 120; ak.falloffStart = 30; ak.falloffEnd = 75; ak.minDamageMultiplier = 0.7f;
+            ak.magazineSize = 30; ak.maxReserveAmmo = 180; ak.reloadTime = 2.6f;
+            ak.hipSpread = 2.6f; ak.adsSpread = 0.4f; ak.moveSpread = 1.5f;
+            ak.recoilUp = 1.0f; ak.recoilSide = 0.42f; ak.adsFieldOfView = 52; ak.adsTime = 0.24f;
+            ak.moveSpeedMultiplier = 0.92f; ak.equipTime = 0.55f; ak.penetration = 2;
+
+            // .50 calibre anti-materiel rifle: Mystery Box only, aimed through its scope
+            var sniper = Weapon("WPN_M107", "m107", "M107", WeaponClass.Sniper, 3000, "VM_M107");
+            sniper.fireMode = FireMode.SemiAuto; sniper.roundsPerMinute = 80; sniper.damage = 320; sniper.headshotMultiplier = 3f;
+            sniper.range = 250; sniper.falloffStart = 150; sniper.falloffEnd = 250; sniper.minDamageMultiplier = 0.8f;
+            sniper.magazineSize = 10; sniper.maxReserveAmmo = 40; sniper.reloadTime = 3.2f;
+            sniper.hipSpread = 6f; sniper.adsSpread = 0f; sniper.moveSpread = 3f;
+            sniper.recoilUp = 6f; sniper.recoilSide = 1.2f; sniper.adsFieldOfView = 18; sniper.adsTime = 0.38f;
+            sniper.adsSensitivityMultiplier = 0.3f;
+            sniper.moveSpeedMultiplier = 0.85f; sniper.equipTime = 0.9f; sniper.penetration = 5;
+            sniper.scoped = true;
+
+            // where each gun sits on screen comes from its real sights (LowPolyWeaponsBuilder measured them)
+            foreach (var (w, vm) in new[] { (pistol, "VM_M1911"), (smg, "VM_Uzi"), (shotgun, "VM_Benelli"), (ar, "VM_M4"), (lmg, "VM_M249"), (ak, "VM_AK74"), (sniper, "VM_M107") })
+            {
+                var r = LowPolyWeaponsBuilder.Get(vm);
+                w.adsOffset = r.AdsOffset;
+                w.hipOffset = r.HipOffset(w.weaponClass == WeaponClass.Pistol ? 0.13f : 0.12f);
+            }
+
+            foreach (var w in new[] { pistol, smg, shotgun, ar, lmg, arc, ak, sniper }) EditorUtility.SetDirty(w);
             AssetDatabase.SaveAssets();
         }
+
+        private static WeaponDefinition Weapon(string file, string id, string displayName, WeaponClass cls, int cost, string lowPolyPrefab)
+            => Weapon(file, id, displayName, cls, cost, LowPolyWeaponsBuilder.Get(lowPolyPrefab).prefab);
 
         private static WeaponDefinition Weapon(string file, string id, string displayName, WeaponClass cls, int cost, GameObject model)
         {
@@ -389,12 +346,14 @@ namespace ZombieWaves.EditorTools
             def.weaponId = id; def.displayName = displayName; def.weaponClass = cls; def.pointsCost = cost; def.viewmodelPrefab = model;
             def.pelletsPerShot = 1; def.reloadOneAtATime = false; def.penetration = 1; def.special = SpecialEffect.None;
             def.tracerColor = new Color(1f, 0.85f, 0.5f);
+            def.scoped = false; def.adsSensitivityMultiplier = 0.7f;
             return def;
         }
 
+        /// <summary>The guns on the weapon wall, left to right (the Arc Caster and the M107 are Mystery Box only).</summary>
         public static IEnumerable<WeaponDefinition> AllWeapons()
         {
-            foreach (var f in new[] { "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_ArcCaster" })
+            foreach (var f in new[] { "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_AK74" })
             {
                 var w = AssetDatabase.LoadAssetAtPath<WeaponDefinition>($"{WeaponFolder}/{f}.asset");
                 if (w != null) yield return w;
@@ -519,11 +478,21 @@ namespace ZombieWaves.EditorTools
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(weapon.viewmodelPrefab, root.transform);
                 PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 model.name = "Display";
-                model.transform.localPosition = new Vector3(0f, 0f, 0.06f);
                 model.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // side view
-                model.transform.localScale = Vector3.one * 1.6f;
+                model.transform.localScale = Vector3.one; // real size
                 var muzzle = model.transform.Find("Muzzle");
                 if (muzzle != null) Object.DestroyImmediate(muzzle.gameObject);
+                var anim = model.GetComponentInChildren<GunAnimator>();
+                if (anim != null) Object.DestroyImmediate(anim);
+                // centre it on the plaque, just off the board
+                model.transform.localPosition = Vector3.zero;
+                var rs = model.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    Vector3 c = root.transform.InverseTransformPoint(b.center);
+                    model.transform.localPosition = new Vector3(-c.x, 0.03f - c.y, 0.06f - c.z);
+                }
             }
 
             var label = new GameObject("Label");

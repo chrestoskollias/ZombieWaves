@@ -58,7 +58,7 @@ namespace ZombieWaves.EditorTools
     {
         private static readonly string[] Guns =
         {
-            "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_ArcCaster",
+            "WPN_Pistol", "WPN_SMG", "WPN_Shotgun", "WPN_AssaultRifle", "WPN_LMG", "WPN_AK74", "WPN_M107", "WPN_ArcCaster",
             "WPN_Pistol_Upgraded", "WPN_AssaultRifle_Upgraded",
         };
         private const float MaxBarrelError = 2f; // degrees between the barrel and the shot direction

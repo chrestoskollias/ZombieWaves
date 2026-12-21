@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ZombieWaves.Weapons
 {
-    public enum WeaponClass { Pistol, SMG, Shotgun, AssaultRifle, LMG, Special }
+    public enum WeaponClass { Pistol, SMG, Shotgun, AssaultRifle, LMG, Special, Sniper }
     public enum FireMode { SemiAuto, FullAuto, Burst }
     public enum SpecialEffect { None, ChainLightning }
 
@@ -65,6 +65,8 @@ namespace ZombieWaves.Weapons
         public float moveSpeedMultiplier = 1f;
         [Range(0.1f, 1f)] public float adsSensitivityMultiplier = 0.7f;
         public float equipTime = 0.45f;
+        [Tooltip("Aims through a telescopic sight: when fully aimed the gun model hides and the HUD shows the scope view.")]
+        public bool scoped;
 
         [Header("Special")]
         public SpecialEffect special = SpecialEffect.None;

@@ -37,14 +37,10 @@ namespace ZombieWaves.EditorTools
             { this.prefab = prefab; this.sightY = sightY; this.rearZ = rearZ; this.rearBaseY = rearBaseY; this.frontZ = frontZ; this.frontBaseY = frontBaseY; this.frontWidth = frontWidth; }
         }
 
+        // Only the greybox Arc Caster: the real guns (Low Poly Weapons VOL.1) have their own sights, marked by LowPolyWeaponsBuilder.
         // Base heights are the top of the part each sight stands on (slide, rail, receiver, barrel...).
         public static readonly Spec[] Specs =
         {
-            new Spec("VM_Pistol",       0.036f, -0.060f, 0.028f, 0.105f, 0.028f, 0.0035f),
-            new Spec("VM_SMG",          0.054f, -0.060f, 0.040f, 0.120f, 0.040f, 0.0040f),
-            new Spec("VM_Shotgun",      0.040f, -0.060f, 0.030f, 0.500f, 0.024f, 0.0050f),
-            new Spec("VM_AssaultRifle", 0.062f, -0.060f, 0.042f, 0.300f, 0.026f, 0.0040f),
-            new Spec("VM_LMG",          0.070f, -0.060f, 0.052f, 0.550f, 0.017f, 0.0050f),
             new Spec("VM_ArcCaster",    0.060f, -0.050f, 0.040f, 0.170f, 0.040f, 0.0040f),
         };
 

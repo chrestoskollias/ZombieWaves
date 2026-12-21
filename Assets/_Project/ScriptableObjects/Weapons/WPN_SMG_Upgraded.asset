@@ -42,15 +42,16 @@ MonoBehaviour:
   moveSpeedMultiplier: 0.98
   adsSensitivityMultiplier: 0.7
   equipTime: 0.4
+  scoped: 0
   special: 0
   chainTargets: 4
   chainRadius: 6
   chainDamageFalloff: 0.7
   upgradedVersion: {fileID: 0}
   baseVersion: {fileID: 11400000, guid: 778e27e32bc05014dafb581363e9b5d9, type: 2}
-  viewmodelPrefab: {fileID: 5121842889931345254, guid: af467fe04e89cdd489a3c451597e7fe2, type: 3}
-  hipOffset: {x: 0.15, y: -0.16, z: 0.36}
-  adsOffset: {x: 0, y: -0.054, z: 0.22}
+  viewmodelPrefab: {fileID: 9210403408064127246, guid: 21ed97340c37f7948aefa0dc64a1d1c7, type: 3}
+  hipOffset: {x: 0.12, y: -0.13841078, z: 0.37209618}
+  adsOffset: {x: 0, y: -0.063410774, z: 0.33709618}
   tracerColor: {r: 0.78, g: 0.45, b: 1, a: 1}
   fireSound: {fileID: 0}
   reloadSound: {fileID: 0}
