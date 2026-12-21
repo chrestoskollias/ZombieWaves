@@ -30,6 +30,7 @@ namespace ZombieWaves.Weapons
         public Material smokeMaterial;   // alpha blended, soft dot
         public Material sparkMaterial;   // additive
         public Material flashMaterial;   // additive white
+        public Material trajectoryMaterial; // dotted aim arc (alpha, soft dot)
 
         [Header("Throwing")]
         [Tooltip("Seconds the whole throw takes (no shooting until it is over).")]
@@ -39,6 +40,12 @@ namespace ZombieWaves.Weapons
         public float throwSpeed = 15f;
         [Tooltip("Degrees the throw is aimed above where you look, so it carries.")]
         public float throwLift = 9f;
+        [Tooltip("Seconds into the throw where the arm is drawn back. Keep the button held to stay there (aim with the arc), let go to throw.")]
+        public float holdTime = 0.19f;
+
+        [Header("Cooking (press reload while holding a frag)")]
+        [Tooltip("A cooked grenade goes off this many seconds after the pin is pulled, in your hand or not.")]
+        public float cookFuse = 5f;
 
         [Header("Carrying (COD style)")]
         public int startingLethals = 2;
@@ -83,6 +90,10 @@ namespace ZombieWaves.Weapons
         public GameObject ModelFor(ThrowableKind k) => k == ThrowableKind.Frag ? fragModel : k == ThrowableKind.Molotov ? molotovModel : flashbangModel;
         public int PriceFor(ThrowableKind k) => k == ThrowableKind.Frag ? fragPrice : k == ThrowableKind.Molotov ? molotovPrice : flashbangPrice;
         public int MaxFor(ThrowableKind k) => k == ThrowableKind.Flashbang ? maxTacticals : maxLethals;
+        /// <summary>Only frags can be cooked (a molotov breaks on impact, a flashbang has its own short fuse).</summary>
+        public static bool CanCook(ThrowableKind k) => k == ThrowableKind.Frag;
+        /// <summary>Seconds a thrown grenade of this kind flies before it goes off when not cooked (molotov: until it hits something).</summary>
+        public float FuseFor(ThrowableKind k) => k == ThrowableKind.Frag ? fragFuse : k == ThrowableKind.Flashbang ? flashFuse : 6f;
 
         public static string DisplayName(ThrowableKind k) => k == ThrowableKind.Frag ? "Frag Grenades" : k == ThrowableKind.Molotov ? "Molotovs" : "Flashbangs";
 

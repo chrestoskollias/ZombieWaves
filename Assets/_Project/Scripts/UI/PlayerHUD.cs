@@ -31,7 +31,7 @@ namespace ZombieWaves.UI
         private ThrowController throwing;
         private GameObject throwRow;
         private Image lethalIcon, tacticalIcon, flashWhite;
-        private Text lethalCount, tacticalCount;
+        private Text lethalCount, tacticalCount, cookText;
         private string powerUpMessage;
         private float powerUpBannerUntil;
 
@@ -618,6 +618,11 @@ namespace ZombieWaves.UI
             tacticalCount = MakeText("TacticalCount", row, BRc, new Vector2(-18f, 4f), new Vector2(50f, 32f), 26, TextAnchor.LowerRight);
             tacticalCount.fontStyle = FontStyle.Bold;
 
+            // holding a grenade: "R to cook", then the cook countdown
+            cookText = MakeText("Cook", root, Half, new Vector2(0f, -95f), new Vector2(600f, 40f), 26, TextAnchor.MiddleCenter);
+            cookText.fontStyle = FontStyle.Bold;
+            cookText.enabled = false;
+
             // flashbang white-out, over everything
             flashWhite = MakeImage("FlashWhite", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, 0f));
         }
@@ -627,6 +632,7 @@ namespace ZombieWaves.UI
         public string TacticalCountShown => tacticalCount != null ? tacticalCount.text : "";
         public float FlashWhiteShown => flashWhite != null ? flashWhite.color.a : 0f;
         public bool ThrowablesRowVisible => throwRow != null && throwRow.activeSelf;
+        public string CookTextShown => cookText != null && cookText.enabled ? cookText.text : "";
 
         private static readonly Color FragColor = new Color(0.42f, 0.5f, 0.3f);
         private static readonly Color MolotovColor = new Color(1f, 0.55f, 0.15f);
@@ -637,6 +643,25 @@ namespace ZombieWaves.UI
             {
                 float blind = throwing != null && !dead ? throwing.BlindAmount : 0f;
                 flashWhite.color = new Color(1f, 1f, 1f, blind);
+            }
+            if (cookText != null)
+            {
+                string cook = "";
+                if (throwing != null && !dead && throwing.HoldingThrowable)
+                {
+                    if (throwing.Cooking)
+                    {
+                        cook = $"COOKING  {throwing.CookTimeLeft:0.0}";
+                        cookText.color = Color.Lerp(new Color(1f, 0.25f, 0.1f), new Color(1f, 0.85f, 0.3f), throwing.CookTimeLeft / Mathf.Max(0.1f, throwing.Config.cookFuse));
+                    }
+                    else if (throwing.CanCookNow && throwing.IsHolding)
+                    {
+                        cook = "Press R to cook";
+                        cookText.color = new Color(1f, 1f, 1f, 0.85f);
+                    }
+                }
+                cookText.enabled = cook.Length > 0;
+                cookText.text = cook;
             }
             if (throwRow == null) return;
             bool show = throwables != null && !dead;

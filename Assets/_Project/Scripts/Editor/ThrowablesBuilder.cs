@@ -22,6 +22,13 @@ namespace ZombieWaves.EditorTools
         private const string PrefabFolder = "Assets/_Project/Prefabs/Throwables";
         private const string SoftDotPath = "Assets/_Project/Art/Textures/T_FX_SoftDot.asset";
         private const string ArenaPath = "Assets/_Project/Scenes/Arena01.unity";
+        private const string TexFolder = "Assets/_Project/Art/Textures";
+
+        // Asset Store models (free): "M67 Grenade" and "Flash Grenade". No free molotov exists, so it stays our own bottle.
+        public const string M67Prefab = "Assets/M67/Prefabs/M67 modren Variant.prefab";
+        private const string M67TexDir = "Assets/M67/Textures/M67 modern/M67 modern_";
+        public const string FlashPrefab = "Assets/flashgrenade/Prefabs/flash.prefab";
+        private const string FlashTexDir = "Assets/flashgrenade/Textures/URP/flash_low_FlashGrenade_";
 
         /// <summary>Wall buys on the starting room's west wall (inside face x = -7.85), facing east into the room.</summary>
         public static readonly (ThrowableKind kind, Vector3 pos)[] BuySpots =
@@ -65,27 +72,138 @@ namespace ZombieWaves.EditorTools
             var glass = Lit("M_Molotov_Glass", new Color(0.2f, 0.38f, 0.22f), 0.9f, 0f);
             var rag = Lit("M_Molotov_Rag", new Color(0.62f, 0.52f, 0.38f), 0.1f, 0f);
 
-            var frag = SaveModel(FragModel(olive, metal), "Frag");
+            var frag = SaveModel(PackFragModel() ?? FragModel(olive, metal), "Frag");
             var molotov = SaveModel(MolotovModel(glass, rag), "Molotov");
-            var flash = SaveModel(FlashbangModel(grey, band, metal), "Flashbang");
+            var flash = SaveModel(PackFlashbangModel() ?? FlashbangModel(grey, band, metal), "Flashbang");
 
             var cfg = AssetDatabase.LoadAssetAtPath<ThrowablesConfig>(ConfigPath);
             if (cfg == null) { cfg = ScriptableObject.CreateInstance<ThrowablesConfig>(); AssetDatabase.CreateAsset(cfg, ConfigPath); }
             cfg.fragModel = frag;
             cfg.molotovModel = molotov;
             cfg.flashbangModel = flash;
-            cfg.fragPrefab = Projectile(frag, "Frag", 0.4f, 0.3f, new Vector3(0f, 0f, 0f), 0.045f, 0f);
+            cfg.fragPrefab = Projectile(frag, "Frag", 0.4f, 0.3f, new Vector3(0f, 0f, 0f), 0.038f, 0f);
             cfg.molotovPrefab = Projectile(molotov, "Molotov", 0.5f, 0.05f, new Vector3(0f, 0f, 0f), 0.04f, 0.12f);
-            cfg.flashbangPrefab = Projectile(flash, "Flashbang", 0.35f, 0.25f, new Vector3(0f, 0f, 0f), 0.028f, 0.07f);
+            cfg.flashbangPrefab = Projectile(flash, "Flashbang", 0.35f, 0.25f, new Vector3(0f, 0f, 0f), 0.026f, 0.044f);
 
             var soft = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftDotPath);
             cfg.fireMaterial = ParticleMat("M_FX_Fire", soft, new Color(1f, 0.62f, 0.25f, 1f), true);
             cfg.smokeMaterial = ParticleMat("M_FX_Smoke", soft, Color.white, false);
             cfg.sparkMaterial = ParticleMat("M_FX_GrenadeSpark", soft, new Color(1f, 0.85f, 0.55f, 1f), true);
             cfg.flashMaterial = ParticleMat("M_FX_FlashBurst", soft, Color.white, true);
+            cfg.trajectoryMaterial = ParticleMat("M_FX_ThrowArc", DotTexture(), Color.white, false);
             EditorUtility.SetDirty(cfg);
             AssetDatabase.SaveAssets();
             return cfg;
+        }
+
+        // --- Asset Store models, re-centred, with our own URP materials (the packs ship built-in / HDRP materials)
+
+        private static GameObject PackFragModel()
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(M67Prefab);
+            if (src == null) { Debug.LogWarning("[ThrowablesBuilder] M67 Grenade pack not found, using the greybox frag: " + M67Prefab); return null; }
+            var mat = PackMaterial("M_Grenade_M67", M67TexDir + "Base color.png", M67TexDir + "Normal.png", M67TexDir + "Metallic.png", M67TexDir + "AO.png", null, 0.45f);
+            return Wrap(src, "M_Frag", mat);
+        }
+
+        private static GameObject PackFlashbangModel()
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(FlashPrefab);
+            if (src == null) { Debug.LogWarning("[ThrowablesBuilder] Flash Grenade pack not found, using the greybox flashbang: " + FlashPrefab); return null; }
+            var mat = PackMaterial("M_Grenade_Flash", FlashTexDir + "AlbedoTransparency.png", FlashTexDir + "Normal.png", FlashTexDir + "MetallicSmoothness.png", null, FlashTexDir + "Emission.png", 1f);
+            return Wrap(src, "M_Flashbang", mat);
+        }
+
+        /// <summary>The pack model under a clean root, centred on it, every renderer using our material.</summary>
+        private static GameObject Wrap(GameObject src, string name, Material mat)
+        {
+            var root = new GameObject(name);
+            var m = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            m.name = "Mesh";
+            m.transform.SetParent(root.transform, false);
+            m.transform.localPosition = Vector3.zero;
+            m.transform.localRotation = Quaternion.identity;
+            foreach (var c in m.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var a in m.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
+            var rs = m.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in rs)
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                r.sharedMaterials = mats;
+            }
+            Bounds b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            m.transform.localPosition = -b.center; // the root is at the middle of the grenade
+            return root;
+        }
+
+        private static Material PackMaterial(string name, string baseMap, string normal, string metallic, string occlusion, string emission, float smoothness)
+        {
+            string path = $"{MatFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
+            mat.SetTexture("_BaseMap", Tex(baseMap, true));
+            mat.SetColor("_BaseColor", Color.white);
+            var n = Tex(normal, false, true);
+            mat.SetTexture("_BumpMap", n);
+            if (n != null) mat.EnableKeyword("_NORMALMAP");
+            var mg = Tex(metallic, false);
+            mat.SetTexture("_MetallicGlossMap", mg);
+            mat.SetFloat("_Metallic", 1f);
+            if (mg != null) mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+            mat.SetFloat("_SmoothnessTextureChannel", 0f); // smoothness from the metallic map's alpha
+            mat.SetFloat("_Smoothness", smoothness);
+            if (occlusion != null)
+            {
+                var ao = Tex(occlusion, false);
+                mat.SetTexture("_OcclusionMap", ao);
+                if (ao != null) mat.EnableKeyword("_OCCLUSIONMAP");
+            }
+            if (emission != null)
+            {
+                var em = Tex(emission, true);
+                mat.SetTexture("_EmissionMap", em);
+                mat.SetColor("_EmissionColor", em != null ? Color.white : Color.black);
+                if (em != null) { mat.EnableKeyword("_EMISSION"); mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission; }
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>Loads a pack texture; data maps (metallic, AO) are read as linear, and 4K is more than a grenade needs.</summary>
+        private static Texture2D Tex(string path, bool srgb, bool normal = false)
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) { Debug.LogWarning("[ThrowablesBuilder] Texture missing: " + path); return null; }
+            bool changed = false;
+            if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; changed = true; }
+            if (!normal && ti.sRGBTexture != srgb) { ti.sRGBTexture = srgb; changed = true; }
+            if (ti.maxTextureSize > 1024) { ti.maxTextureSize = 1024; changed = true; }
+            if (changed) ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>A soft round dot that repeats, so the aim arc draws as a dotted line.</summary>
+        private static Texture2D DotTexture()
+        {
+            string path = $"{TexFolder}/T_FX_ArcDot.asset";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex != null) return tex;
+            const int W = 64, H = 32;
+            tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, name = "T_FX_ArcDot" };
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    // one dot in the middle of the left half; the right half is the gap
+                    float dx = (x - W * 0.25f) / (H * 0.5f), dy = (y - H * 0.5f + 0.5f) / (H * 0.5f);
+                    float a = Mathf.Clamp01((1f - Mathf.Sqrt(dx * dx + dy * dy)) * 3f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            tex.Apply();
+            AssetDatabase.CreateAsset(tex, path);
+            return tex;
         }
 
         // --- greybox models (about real size; the long axis is local Y)
@@ -242,6 +360,10 @@ namespace ZombieWaves.EditorTools
 
             var vm = root.GetComponentInChildren<WeaponViewmodel>(true);
             if (vm != null) PlayerPrefabBuilder.Set(vm, "throwing", tc);
+
+            var arc = root.GetComponent<ThrowTrajectory>();
+            if (arc == null) arc = root.AddComponent<ThrowTrajectory>();
+            PlayerPrefabBuilder.Set(arc, "throwing", tc);
 
             // Grenade models in the body's left hand, for other players (and your own shadow)
             var bodyAnim = root.GetComponent<PlayerBodyAnimator>();

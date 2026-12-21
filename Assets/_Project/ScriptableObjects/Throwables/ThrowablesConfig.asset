@@ -22,10 +22,13 @@ MonoBehaviour:
   smokeMaterial: {fileID: 2100000, guid: 85878674e4c3fc74099917dc2e179abb, type: 2}
   sparkMaterial: {fileID: 2100000, guid: 4a07a5349c93c174c9ccac70b1a2a3be, type: 2}
   flashMaterial: {fileID: 2100000, guid: 08d2f44ca068e9148a47e423e61be405, type: 2}
+  trajectoryMaterial: {fileID: 2100000, guid: 9ffc2dbcc4d2a9040ba9b17dccac79ff, type: 2}
   throwDuration: 0.8
   releaseTime: 0.34
   throwSpeed: 15
   throwLift: 9
+  holdTime: 0.19
+  cookFuse: 5
   startingLethals: 2
   maxLethals: 4
   lethalsPerRound: 2

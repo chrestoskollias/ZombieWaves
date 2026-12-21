@@ -46,7 +46,8 @@ namespace ZombieWaves.Weapons
 
         private void Awake() => body = GetComponent<Rigidbody>();
 
-        public void Launch(ThrowableKind kind, ThrowablesConfig cfg, GameObject thrower, Vector3 velocity)
+        /// <param name="fuse">Seconds until it goes off; below 0 uses the kind's normal fuse (a cooked grenade passes what's left of its cook).</param>
+        public void Launch(ThrowableKind kind, ThrowablesConfig cfg, GameObject thrower, Vector3 velocity, float fuse = -1f)
         {
             Kind = kind;
             config = cfg;
@@ -66,7 +67,7 @@ namespace ZombieWaves.Weapons
                     foreach (var c in mine) Physics.IgnoreCollision(c, theirs, true);
             }
 
-            float fuse = kind == ThrowableKind.Frag ? cfg.fragFuse : kind == ThrowableKind.Flashbang ? cfg.flashFuse : 6f; // a molotov that hits nothing breaks after 6 s
+            if (fuse < 0f) fuse = cfg.FuseFor(kind); // a molotov that hits nothing breaks after 6 s
             detonateAt = Time.time + fuse;
 
             if (kind == ThrowableKind.Molotov && ragFlamePoint != null)

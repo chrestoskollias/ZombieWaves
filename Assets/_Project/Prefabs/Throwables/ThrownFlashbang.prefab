@@ -54,8 +54,8 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.028
-  m_Height: 0.19600001
+  m_Radius: 0.026
+  m_Height: 0.14
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &3675555048882237672
@@ -106,14 +106,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 220593985964200940}
     m_Modifications:
-    - target: {fileID: 1613608822519461993, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
-      propertyPath: m_Layer
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 1844925031261888542, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
-      propertyPath: m_Layer
-      value: 2
-      objectReference: {fileID: 0}
     - target: {fileID: 2738618815385818464, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
       propertyPath: m_Name
       value: Model
@@ -122,11 +114,7 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 6247433487074289348, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
-      propertyPath: m_Layer
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 6377555861013065827, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
+    - target: {fileID: 6882680590259736263, guid: 9be4fb0061c339c42b8f352a0668b06b, type: 3}
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}

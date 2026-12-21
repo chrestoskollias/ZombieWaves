@@ -54,7 +54,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.045
+  m_Radius: 0.038
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &5671296367662065280
 Rigidbody:
@@ -104,6 +104,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5652293071217434502}
     m_Modifications:
+    - target: {fileID: 201523406376883602, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 752831808196570579, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 1522265277867993594, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
       propertyPath: m_Name
       value: Model
@@ -152,19 +160,27 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1888867740957987405, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+    - target: {fileID: 3568504718173301195, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 3374501825125451598, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+    - target: {fileID: 3804044955207759304, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 3566631572065170216, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+    - target: {fileID: 4663102884350701237, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 8363498992593179770, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+    - target: {fileID: 5935689291889916854, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7937214067088124931, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8867035669232812328, guid: 8c40b3f79e5847e4c87e6a2a8616260e, type: 3}
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}

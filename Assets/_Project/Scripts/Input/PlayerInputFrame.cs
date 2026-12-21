@@ -28,6 +28,8 @@ namespace ZombieWaves.Input
         public bool MeleePressed;   // knife (E / right stick press)
         public bool LethalPressed;  // throw a frag grenade or molotov (G / right bumper)
         public bool TacticalPressed; // throw a flashbang (T / D-pad up)
+        public bool LethalHeld;     // keep holding to hold the grenade ready (aim, cook with reload); let go to throw
+        public bool TacticalHeld;
         public bool JumpPressed;
         public bool PausePressed;
     }

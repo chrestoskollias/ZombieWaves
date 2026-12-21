@@ -81,7 +81,8 @@ namespace ZombieWaves.EditorTools
         private readonly StringBuilder report = new StringBuilder();
         private int passed, failed;
 
-        private bool pulseLethal, pulseTactical, pulseMelee, pulseInteract, holdFire;
+        private bool pulseLethal, pulseTactical, pulseMelee, pulseInteract, holdFire, holdLethal, holdTactical, pulseReload;
+        private ThrowTrajectory arc;
 
         private void Update()
         {
@@ -92,6 +93,9 @@ namespace ZombieWaves.EditorTools
             if (pulseMelee) { f.MeleePressed = true; pulseMelee = false; }
             if (pulseInteract) { f.InteractPressed = true; f.InteractHeld = true; pulseInteract = false; }
             if (holdFire) { f.FireHeld = true; f.FirePressed = true; }
+            if (holdLethal) f.LethalHeld = true;
+            if (holdTactical) f.TacticalHeld = true;
+            if (pulseReload) { f.ReloadPressed = true; pulseReload = false; }
             player.ExternalInput = f;
         }
 
@@ -125,6 +129,7 @@ namespace ZombieWaves.EditorTools
             body = player.GetComponent<PlayerBodyAnimator>();
             interactor = player.GetComponent<PlayerInteractor>();
             hud = player.GetComponent<PlayerHUD>();
+            arc = player.GetComponent<ThrowTrajectory>();
             if (hud == null) hud = FindAnyObjectByType<PlayerHUD>();
             cfg = inv != null ? inv.Config : null;
             if (throwing == null || inv == null || cfg == null)
@@ -135,7 +140,11 @@ namespace ZombieWaves.EditorTools
             ph.Health.SetMax(1000000f, true);
 
             yield return SetupChecks();
+            yield return PackModels();
             yield return FragThrow();
+            yield return HoldAndAim();
+            yield return Cooking();
+            yield return CookedTooLong();
             yield return ThrowBlocking();
             yield return FragDamage();
             yield return FragSelfDamageAndWalls();
@@ -287,6 +296,175 @@ namespace ZombieWaves.EditorTools
             yield return Wait(0.1f);
             Check("Can't knife in the middle of a throw", throwing.IsThrowing && melee.AttackCount == a0, $"throwing {throwing.IsThrowing}, slashes +{melee.AttackCount - a0}");
             yield return WaitForDetonation(throwing);
+        }
+
+        // ------------------------------------------------------------------ models, aiming, cooking
+
+        private IEnumerator PackModels()
+        {
+            string MeshFrom(GameObject m) => m == null ? "missing" : string.Join(", ", m.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh != null ? AssetDatabase.GetAssetPath(f.sharedMesh) : "none").Distinct());
+            string frag = MeshFrom(cfg.fragModel), flash = MeshFrom(cfg.flashbangModel);
+            Check("Frag grenade uses the M67 Grenade model from the Asset Store", frag.StartsWith("Assets/M67/") && !frag.Contains(","), frag);
+            Check("Flashbang uses the Flash Grenade model from the Asset Store", flash.StartsWith("Assets/flashgrenade/") && !flash.Contains(","), flash);
+            bool urp = true; string shaders = "";
+            foreach (var m in new[] { cfg.fragModel, cfg.flashbangModel })
+                foreach (var r in m.GetComponentsInChildren<Renderer>(true))
+                    foreach (var mat in r.sharedMaterials)
+                    {
+                        urp &= mat != null && mat.shader.name == "Universal Render Pipeline/Lit" && mat.GetTexture("_BaseMap") != null && mat.GetTexture("_BumpMap") != null;
+                        shaders = mat != null ? mat.name : "null";
+                    }
+            Check("They use URP materials with their textures (no pink)", urp, shaders);
+            Bounds b = new Bounds(); bool first = true;
+            foreach (var r in cfg.fragModel.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mf = r.GetComponent<MeshFilter>();
+                var mb = mf.sharedMesh.bounds;
+                foreach (var corner in new[] { mb.min, mb.max })
+                {
+                    Vector3 w = cfg.fragModel.transform.InverseTransformPoint(r.transform.TransformPoint(corner));
+                    if (first) { b = new Bounds(w, Vector3.zero); first = false; } else b.Encapsulate(w);
+                }
+            }
+            Check("Frag is real size and centred on its middle", b.size.y > 0.07f && b.size.y < 0.11f && b.center.magnitude < 0.02f, $"size {b.size}, centre {b.center}");
+            var buy = FindObjectsByType<ThrowableBuy>(FindObjectsSortMode.None).FirstOrDefault(x => x.Kind == ThrowableKind.Frag);
+            var disp = buy != null ? buy.transform.Find("Display0") : null;
+            string dm = disp != null ? string.Join(",", disp.GetComponentsInChildren<MeshFilter>().Select(f => AssetDatabase.GetAssetPath(f.sharedMesh)).Distinct()) : "missing";
+            Check("Wall buy shows the new model", dm.StartsWith("Assets/M67/"), dm);
+            yield return null;
+        }
+
+        private IEnumerator HoldAndAim()
+        {
+            Vector3 from = new Vector3(-1.5f, 0.05f, 7.8f);
+            yield return Place(from, 90f, 30f);
+            inv.Set(ThrowableKind.Frag, 2, 0);
+            yield return WaitFor(() => !weapons.IsSwitching, 2f);
+            pulseLethal = true; holdLethal = true;
+            yield return Wait(1f);
+            Check("Holding G keeps the grenade in your hand, arm drawn back", throwing.IsThrowing && throwing.IsHolding && throwing.HoldingThrowable && throwing.LastThrown == null || (throwing.IsHolding && throwing.HoldingThrowable),
+                  $"holding {throwing.IsHolding}, in hand {throwing.HoldingThrowable}, progress {throwing.ThrowProgress:F2}");
+            Check("Third person: the body waits with the arm drawn back", body.ThrowPaused && body.PlayingThrow && body.HandThrowableShown != null, $"paused {body.ThrowPaused}, throw anim {body.PlayingThrow}");
+            Check("The aim arc shows where it will land", arc != null && arc.Visible && arc.HasLanding && arc.PointCount > 10, arc != null ? $"visible {arc.Visible}, lands {arc.HasLanding} at {arc.LandingPoint}, {arc.PointCount} points" : "no ThrowTrajectory");
+            Check("HUD tells you R cooks it", hud.CookTextShown == "Press R to cook", $"'{hud.CookTextShown}'");
+            yield return ShootScreen("8_aim_arc");
+            body.ThirdPersonVisible = true;
+            var third = TempCamera(player.transform.position + player.transform.right * 2.5f + Vector3.up * 2.2f - player.transform.forward * 0.8f, arc.LandingPoint * 0.5f + player.transform.position * 0.5f + Vector3.up * 0.8f);
+            Shoot(third, "9_aim_arc_third_person");
+            Destroy(third.gameObject);
+            body.ThirdPersonVisible = false;
+
+            // turning moves the arc
+            Vector3 land1 = arc.LandingPoint;
+            weapons.GetShotRay(50f, out _, out Vector3 aim1);
+            player.Look.SetLookRotation(70f, 30f);
+            int frame0 = Time.frameCount;
+            for (int i = 0; i < 5; i++) yield return new WaitForEndOfFrame();
+            Vector3 land2 = arc.LandingPoint;
+            weapons.GetShotRay(50f, out _, out Vector3 aim2);
+            Check("The arc follows where you look", Vector3.Distance(land1, land2) > 0.5f,
+                  $"{land1} -> {land2}; yaw {player.transform.eulerAngles.y:F0}, aim {aim1} -> {aim2}, holding {throwing.IsHolding}, visible {arc.Visible}, {Time.frameCount - frame0} frames, arc updates {arc.Updates}");
+            player.Look.SetLookRotation(90f, 30f);
+            yield return Wait(0.1f);
+            Vector3 predicted = arc.LandingPoint;
+
+            holdLethal = false;
+            yield return WaitFor(() => throwing.LastThrown != null && !throwing.HoldingThrowable, 1f);
+            yield return null; // the arc hides at the end of the frame
+            var p = throwing.LastThrown;
+            Check("Letting go of G throws it (and the arc goes away)", p != null && !arc.Visible, p != null ? $"thrown, arc visible {arc.Visible}" : "not thrown");
+            var rb = p != null ? p.GetComponent<Rigidbody>() : null;
+            Vector3 prevV = rb != null ? rb.linearVelocity : Vector3.zero;
+            Vector3 landed = Vector3.zero; bool bounced = false;
+            float t0 = Time.time;
+            while (p != null && !p.Detonated && Time.time - t0 < 2f)
+            {
+                yield return new WaitForFixedUpdate();
+                if (p == null) break;
+                Vector3 v = rb.linearVelocity;
+                if (prevV.y < -1f && v.y > prevV.y + 1.5f) { landed = p.transform.position; bounced = true; break; }
+                prevV = v;
+            }
+            float miss = Vector3.Distance(new Vector3(landed.x, 0f, landed.z), new Vector3(predicted.x, 0f, predicted.z));
+            Check("It lands where the arc said", bounced && miss < 0.6f, $"arc {predicted}, landed {landed}, {miss:F2} m off");
+            yield return WaitFor(() => p == null || p.Detonated, 4f);
+            yield return WaitFor(() => !throwing.IsThrowing, 1f);
+        }
+
+        private IEnumerator Cooking()
+        {
+            Vector3 from = new Vector3(-1.5f, 0.05f, 7.8f);
+            yield return Place(from, 90f, 10f);
+            inv.Set(ThrowableKind.Frag, 2, 0);
+            var w = weapons.Current;
+            w.RefillAll();
+            pulseFire(); yield return Wait(0.3f);
+            int mag = w.AmmoInMagazine;
+            pulseLethal = true; holdLethal = true;
+            yield return Wait(0.5f);
+            pulseReload = true;
+            yield return null; yield return null;
+            float cookedAt = Time.time;
+            Check("R while holding a frag pulls the pin (cooking)", throwing.Cooking && throwing.CookTimeLeft > 4.9f, $"cooking {throwing.Cooking}, {throwing.CookTimeLeft:F2} s left");
+            Check("...instead of reloading the gun", !weapons.IsReloading && w.AmmoInMagazine == mag, $"reloading {weapons.IsReloading}");
+            yield return Wait(0.2f);
+            Check("HUD counts down the cook", hud.CookTextShown.StartsWith("COOKING"), $"'{hud.CookTextShown}'");
+            yield return Wait(1.3f);
+            Color c = arc.CurrentColor;
+            Check("The arc turns red as the cook runs down", c.g < 0.8f, $"colour {c}");
+            yield return ShootScreen("10_cooking");
+            holdLethal = false;
+            yield return WaitFor(() => throwing.LastThrown != null && !throwing.HoldingThrowable, 1f);
+            var p = throwing.LastThrown;
+            Check("A cooked frag is marked as cooked when thrown", p != null && throwing.LastThrowWasCooked, $"{throwing.LastThrowWasCooked}");
+            yield return WaitFor(() => p == null || p.Detonated, 6f);
+            float fuse = Time.time - cookedAt;
+            Check("A cooked frag goes off 5 s after R", fuse > 4.9f && fuse < 5.12f, $"{fuse:F2} s after R");
+            yield return WaitFor(() => !throwing.IsThrowing, 1f);
+            Check("No reload happened after the throw", !weapons.IsReloading, "");
+
+            // molotovs and flashbangs can't be cooked
+            inv.Set(ThrowableKind.Molotov, 1, 1);
+            pulseLethal = true; holdLethal = true;
+            yield return Wait(0.4f);
+            pulseReload = true;
+            yield return Wait(0.1f);
+            Check("Molotovs can't be cooked", throwing.IsHolding && !throwing.Cooking && throwing.CookCount == 1, $"cooking {throwing.Cooking}");
+            holdLethal = false;
+            yield return WaitFor(() => !throwing.IsThrowing, 2f);
+            yield return Wait(0.5f);
+            pulseTactical = true; holdTactical = true;
+            yield return Wait(0.4f);
+            pulseReload = true;
+            yield return Wait(0.1f);
+            Check("Flashbangs can't be cooked (and T can be held too)", throwing.IsHolding && throwing.ThrowingKind == ThrowableKind.Flashbang && !throwing.Cooking, $"holding {throwing.IsHolding}, cooking {throwing.Cooking}");
+            player.Look.SetLookRotation(270f, 10f); // throw it away from us
+            yield return null;
+            holdTactical = false;
+            yield return WaitFor(() => !throwing.IsThrowing, 2f);
+            yield return Wait(2.5f);
+            foreach (var z in FireZone.Active.ToList()) Destroy(z.gameObject);
+        }
+
+        private IEnumerator CookedTooLong()
+        {
+            yield return Place(Home, 90f);
+            inv.Set(ThrowableKind.Frag, 1, 0);
+            ph.Health.SetMax(100f, true);
+            pulseLethal = true; holdLethal = true;
+            yield return Wait(0.3f);
+            pulseReload = true;
+            yield return null; yield return null;
+            float cookedAt = Time.time;
+            yield return WaitFor(() => throwing.CookedInHandCount > 0, 6f);
+            float held = Time.time - cookedAt;
+            holdLethal = false;
+            yield return Wait(0.2f);
+            Check("Hold a cooked frag 5 s and it goes off in your hand", throwing.CookedInHandCount == 1 && held > 4.9f && held < 5.1f && !throwing.IsThrowing,
+                  $"after {held:F2} s, throwing {throwing.IsThrowing}");
+            Check("...and it hurts you", ph.Health.Current < 50f && !ph.IsDowned, $"health {ph.Health.Current:F0}/100");
+            ph.Health.SetMax(1000000f, true);
+            yield return Wait(0.5f);
         }
 
         // ------------------------------------------------------------------ frag

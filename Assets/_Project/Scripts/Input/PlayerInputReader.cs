@@ -94,6 +94,8 @@ namespace ZombieWaves.Input
                 f.MeleePressed = melee.WasPressedThisFrame();
                 f.LethalPressed = lethal.WasPressedThisFrame();
                 f.TacticalPressed = tactical.WasPressedThisFrame();
+                f.LethalHeld = lethal.IsPressed();
+                f.TacticalHeld = tactical.IsPressed();
                 f.JumpPressed = jump.WasPressedThisFrame();
             }
             Current = f;

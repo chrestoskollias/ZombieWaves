@@ -123,14 +123,19 @@ namespace ZombieWaves.Player
             get { foreach (var h in handThrowables) if (h != null && h.activeSelf) return h; return null; }
         }
 
+        private float throwSpeed = 1f;
+
         private void OnThrow(ZombieWaves.Weapons.ThrowableKind kind)
         {
             if (animator == null || meleeLayer < 0 || State != BodyState.Upright || throwing.Config == null) return;
             // fit the clip's draw-back and throw into the game's release time, so the hand lets go as the grenade leaves
-            float speed = (ThrowClipRelease - ThrowClipStart) / Mathf.Max(0.05f, throwing.Config.releaseTime);
-            animator.SetFloat(ThrowSpeedId, speed);
+            throwSpeed = (ThrowClipRelease - ThrowClipStart) / Mathf.Max(0.05f, throwing.Config.releaseTime);
+            animator.SetFloat(ThrowSpeedId, throwSpeed);
             animator.CrossFadeInFixedTime(ThrowState, 0.06f, meleeLayer, ThrowClipStart);
         }
+
+        /// <summary>True while the body waits with the arm drawn back (grenade held ready).</summary>
+        public bool ThrowPaused { get; private set; }
 
         /// <summary>True while the body plays the knife slash (for tests).</summary>
         public bool PlayingKnifeAttack => meleeLayer >= 0 && animator != null
@@ -175,6 +180,12 @@ namespace ZombieWaves.Player
             {
                 bool show = melee != null && melee.IsAttacking;
                 if (handKnife.activeSelf != show) handKnife.SetActive(show);
+            }
+            // holding the grenade ready: the throw clip waits with the arm drawn back
+            if (throwing != null && animator != null && meleeLayer >= 0)
+            {
+                bool pause = throwing.IsHolding;
+                if (pause != ThrowPaused) { ThrowPaused = pause; animator.SetFloat(ThrowSpeedId, pause ? 0f : throwSpeed); }
             }
             for (int i = 0; i < handThrowables.Length; i++)
             {
