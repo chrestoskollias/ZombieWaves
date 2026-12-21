@@ -45,6 +45,19 @@ namespace ZombieWaves.EditorTools
             public float boltTravel = 0.04f, cycleDelay, cycleTime = 0.07f, magDrop = 0.22f;
             public string scope; public Vector3 scopePos;
             public bool arcFlash;
+            // hands
+            public ReloadStyle reload = ReloadStyle.Magazine;
+            public bool pistolHold;            // two-handed pistol grip: the left hand cups the right
+            public bool magInGrip;             // the magazine goes up the grip: the left palm takes it by its base
+            public float supportZ = 0.2f;      // left hand under the gun this far ahead of the trigger (root space)
+            public float shellPortZ = 0.05f;   // shotgun loading port, ahead of the trigger
+            public Vector3 reloadEuler = new Vector3(-15f, -20f, -30f);
+            public Vector3 reloadView;         // where the reloaded part goes in view (camera space); zero: by style
+            public Vector3 magDir;             // which way the magazine comes out (pack space); zero: down along it
+            public bool hideMagWhenEmpty;      // the RPG's rocket is gone once fired
+            public float gripX = float.NaN;    // pack x of the grips and the underside when the sights are off to one side (RPG-7)
+            public Vector2 rearGrip = new Vector2(float.NaN, 0f); // pack (y, z) of a second pistol grip behind the trigger: the left hand holds it
+            public Vector3 tubeSteady = new Vector3(float.NaN, 0f, 0f); // pack point on a launcher's tube near the muzzle (centre y, z, radius): the right hand holds it while loading
         }
 
         public static readonly Spec[] Specs =
@@ -53,27 +66,43 @@ namespace ZombieWaves.EditorTools
                        frontY = 0.043f, frontZ = -0.135f, rearY = 0.043f, rearZ = 0.047f, rearHalf = 0.002f,
                        eyeRelief = 0.26f, gripDown = 0.05f, gripBack = 0.03f,
                        bolt = "M1911/Slide", magazine = "M1911/Magazin", trigger = "M1911/Trigger",
-                       locksEmpty = true, boltTravel = 0.03f, cycleTime = 0.08f, magDrop = 0.17f },
+                       locksEmpty = true, boltTravel = 0.03f, cycleTime = 0.08f, magDrop = 0.17f,
+                       pistolHold = true, magInGrip = true,
+                       reloadEuler = new Vector3(-5f, -15f, -25f) },
             new Spec { prefab = "VM_Uzi", pack = "Uzi", kind = SightKind.Notch,
                        frontY = 0.062f, frontZ = -0.133f, rearY = 0.062f, rearZ = 0.12f, rearHalf = 0.0015f,
                        eyeRelief = 0.2f, gripDown = 0.05f, gripBack = 0.03f,
-                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.2f },
+                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.2f,
+                       magInGrip = true, supportZ = 0.1f },
             new Spec { prefab = "VM_Benelli", pack = "Bennelli_M4", kind = SightKind.Peep,
                        frontY = 0.029f, frontZ = -0.43f, rearY = 0.0295f, rearZ = 0.12f, rearHalf = 0.0025f,
-                       bolt = "Pump", boltTravel = 0.085f, cycleDelay = 0.12f, cycleTime = 0.42f },
+                       bolt = "Pump", boltTravel = 0.085f, cycleDelay = 0.12f, cycleTime = 0.42f,
+                       reload = ReloadStyle.Shells, supportZ = 0.27f, shellPortZ = 0.06f,
+                       reloadEuler = new Vector3(-10f, -15f, -65f) },
             new Spec { prefab = "VM_M4", pack = "M4_8", kind = SightKind.Peep,
                        frontY = 0.098f, frontZ = -0.205f, rearY = 0.110f, rearZ = 0.112f, rearHalf = 0.0012f,
                        bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Mag", magDrop = 0.22f },
             new Spec { prefab = "VM_M249", pack = "M249", kind = SightKind.Peep,
                        frontY = 0.106f, frontZ = -0.24f, rearY = 0.1075f, rearZ = 0.19f, rearHalf = 0.0015f, boreX = 0.0207f,
-                       bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Magazin", magDrop = 0.2f, feedCover = "Slide" },
+                       bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Magazin", magDrop = 0.2f, feedCover = "Slide",
+                       reload = ReloadStyle.BoxAndCover, supportZ = 0.24f,
+                       reloadEuler = new Vector3(-8f, -18f, -12f) },
             new Spec { prefab = "VM_AK74", pack = "AK74", kind = SightKind.Notch,
                        frontY = 0.043f, frontZ = -0.412f, rearY = 0.043f, rearZ = -0.10f, rearHalf = 0.0012f,
                        bolt = "Bolt", boltTravel = 0.07f, cycleTime = 0.075f, magazine = "Mag", magDrop = 0.22f },
             new Spec { prefab = "VM_M107", pack = "M107", kind = SightKind.Scope,
                        frontY = 0.0995f, frontZ = -0.196f, rearY = 0.0995f, rearZ = 0.096f, rearHalf = 0.019f,
                        eyeRelief = 0.09f, scope = "TAN_LR_Scope_01", scopePos = new Vector3(0f, 0.0995f, -0.05f),
-                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.22f },
+                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.22f, supportZ = 0.3f },
+            // RPG-7: the sights sit on the left of the tube, so the tube is built off to the right of the line of sight
+            // (the cheek rests against it); the rocket goes in at the muzzle
+            // (a notched leaf behind a hooded post); the trigger grip is the front one and the left hand holds the rear grip
+            new Spec { prefab = "VM_RPG7", pack = "RPG7", kind = SightKind.Notch, boreX = 0.038f, gripX = 0f,
+                       frontY = 0.084f, frontZ = -0.319f, rearY = 0.087f, rearZ = 0.018f, rearHalf = 0.003f, eyeRelief = 0.25f,
+                       magazine = "Rocket", cycles = false, magDir = Vector3.back, hideMagWhenEmpty = true,
+                       reload = ReloadStyle.Rocket, rearGrip = new Vector2(-0.085f, 0.072f), tubeSteady = new Vector3(0f, -0.29f, 0.03f), magDrop = 0.2f,
+                       // stood upright in front of you, leaning back and to the left, muzzle just above the bottom of the view
+                       reloadEuler = new Vector3(-100f, 30f, 0f), reloadView = new Vector3(-0.03f, -0.13f, 0.33f) },
         };
 
         /// <summary>What the builder worked out for one gun (root space: +Z forward, origin at the trigger).</summary>
@@ -83,8 +112,14 @@ namespace ZombieWaves.EditorTools
             public float sightY;     // sight line height
             public float rearZ;      // where the rear sight is along the gun
             public float eyeRelief;  // eye to rear sight when aiming
+            public bool shouldered;  // a launcher rides on the shoulder even when not aiming
             public Vector3 AdsOffset => new Vector3(0f, -sightY, eyeRelief - rearZ);
-            public Vector3 HipOffset(float right = 0.12f) => new Vector3(right, -sightY - 0.075f, eyeRelief - rearZ + 0.035f);
+            // hip: lower than aiming and to the right, the stock off the cheek, with both hands in view
+            // (no further out than 30 cm: short guns with a long eye relief would otherwise float away from the hands)
+            public Vector3 HipOffset(float right = 0.12f, float maxZ = 0.24f) => new Vector3(right, -sightY - 0.075f, Mathf.Min(maxZ, eyeRelief - rearZ + 0.035f));
+            /// <summary>Hip pose by class: a pistol is held out further, at arm's length.</summary>
+            public Vector3 HipFor(bool pistol) => shouldered ? AdsOffset + new Vector3(0.1f, -0.07f, -0.05f)
+                                                : pistol ? HipOffset(0.1f, 0.3f) : HipOffset(0.09f, 0.24f);
         }
 
         public static readonly Dictionary<string, Result> Results = new Dictionary<string, Result>();
@@ -175,7 +210,11 @@ namespace ZombieWaves.EditorTools
                 // grip: on the pistol grip below and behind the trigger
                 var grip = new GameObject("Grip").transform;
                 grip.SetParent(root.transform, false);
-                grip.localPosition = F(new Vector3(s.boreX, trig.y - s.gripDown, trig.z + s.gripBack));
+                float gx = float.IsNaN(s.gripX) ? s.boreX : s.gripX;
+                grip.localPosition = F(new Vector3(gx, trig.y - s.gripDown, trig.z + s.gripBack));
+                Vector3? rearGrip = float.IsNaN(s.rearGrip.x) ? (Vector3?)null : F(new Vector3(gx, s.rearGrip.x, s.rearGrip.y));
+                Vector3? steady = float.IsNaN(s.tubeSteady.x) ? (Vector3?)null
+                                : F(new Vector3(gx, s.tubeSteady.x, s.tubeSteady.y)) + new Vector3(s.tubeSteady.z + 0.012f, 0f, 0f); // palm on the tube's right side
 
                 // sights
                 var sights = new GameObject("IronSights").transform;
@@ -224,14 +263,322 @@ namespace ZombieWaves.EditorTools
                 so.FindProperty("cycleTime").floatValue = s.cycleTime;
                 so.FindProperty("locksWhenEmpty").boolValue = s.locksEmpty;
                 so.FindProperty("magazineDrop").floatValue = s.magDrop;
-                so.FindProperty("magazineDirection").vector3Value = magT != null ? magT.localRotation * Vector3.down : Vector3.down;
+                so.FindProperty("magazineDirection").vector3Value = magT != null ? magT.localRotation * (s.magDir != Vector3.zero ? s.magDir : Vector3.down) : Vector3.down;
+                so.FindProperty("hideMagazineWhenEmpty").boolValue = s.hideMagWhenEmpty;
+                bool shouldered = s.reload == ReloadStyle.Rocket;
+                var hip = new Result { sightY = sightY, rearZ = rear.z, eyeRelief = eye, shouldered = shouldered }.HipFor(s.pistolHold);
+                Hands(so, s, root.transform, pack, grip.localPosition, boltT, magT, Find(pack.transform, s.feedCover), hip, rearGrip, steady);
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 string path = $"{VmFolder}/{s.prefab}.prefab";
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
-                return new Result { prefab = prefab, sightY = sightY, rearZ = rear.z, eyeRelief = eye };
+                return new Result { prefab = prefab, sightY = sightY, rearZ = rear.z, eyeRelief = eye, shouldered = shouldered };
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        // ------------------------------------------------------------------ hands
+
+        /// <summary>A palm frame: forward along the fingers, up out of the palm (gun space).</summary>
+        public static Pose Palm(Vector3 pos, Vector3 fingers, Vector3 palmFacing) => new Pose(pos, Quaternion.LookRotation(fingers.normalized, palmFacing.normalized));
+
+        private static void SetPose(SerializedObject so, string field, Pose p)
+        {
+            so.FindProperty(field + ".position").vector3Value = p.position;
+            so.FindProperty(field + ".rotation").quaternionValue = p.rotation;
+        }
+
+        private static Bounds PartBounds(Transform part)
+        {
+            var rs = part.GetComponentsInChildren<Renderer>(true);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        /// <summary>
+        /// Where the hands go on this gun, worked out from its parts (root space: +X right, +Y up, +Z forward, origin at the trigger):
+        /// right palm on the pistol grip; left palm under the fore-end (measured with a ray up from below), or cupping
+        /// the right hand on a pistol; on the side of the magazine (or under its base when it goes up the grip);
+        /// on the charging handle / slide; on the feed cover; and for the shotgun the loading port.
+        /// </summary>
+        public static void Hands(SerializedObject so, Spec s, Transform root, GameObject pack, Vector3 grip, Transform boltT, Transform magT, Transform coverT, Vector3 hip, Vector3? rearGrip = null, Vector3? tubeSteady = null)
+        {
+            if (tubeSteady.HasValue) // right hand round the tube under the muzzle, fingers round its far side
+                SetPose(so, "boltHand", Palm(tubeSteady.Value, new Vector3(-0.3f, -1f, 0.1f), new Vector3(-1f, 0f, 0f)));
+            Vector3 focus = grip; // the part the reload works on, brought into view
+            so.FindProperty("reloadStyle").enumValueIndex = (int)s.reload;
+            so.FindProperty("chargeHand").enumValueIndex = (int)Side.Left;
+            so.FindProperty("chargePulls").intValue = 1;
+            // right hand: palm on the right side of the grip, fingers round the front, index finger on the trigger
+            SetPose(so, "rightGrip", Palm(grip + new Vector3(0.021f, 0.004f, -0.012f), new Vector3(-0.25f, 0.2f, 1f), new Vector3(-1f, 0f, 0.15f)));
+            so.FindProperty("rightShape").enumValueIndex = (int)HandShape.Grip;
+
+            if (rearGrip.HasValue)
+            {
+                // the left hand holds the rear grip like the right holds the front one (mirrored)
+                SetPose(so, "leftSupport", Palm(rearGrip.Value + new Vector3(-0.021f, 0.004f, -0.012f), new Vector3(0.25f, 0.2f, 1f), new Vector3(1f, 0f, 0.15f)));
+                so.FindProperty("leftShape").enumValueIndex = (int)HandShape.Grip;
+            }
+            else if (s.pistolHold)
+            {
+                // left palm fills the left side of the grip, fingers over the right hand's fingers
+                SetPose(so, "leftSupport", Palm(grip + new Vector3(-0.024f, -0.008f, 0.004f), new Vector3(0.3f, -0.45f, 0.85f), new Vector3(1f, 0f, 0f)));
+                so.FindProperty("leftShape").enumValueIndex = (int)HandShape.Wrap;
+            }
+            else
+            {
+                // no further out than the left arm reaches (shoulder about 20 cm below and 12 cm behind the eye)
+                // and never back onto the magazine: the hand stays on the handguard, ahead of the magazine well
+                float supportZ = s.supportZ;
+                float minZ = magT != null && !s.magInGrip ? Mathf.Max(0.08f, PartBounds(magT).max.z + 0.035f) : 0.08f;
+                var shoulder = new Vector3(-0.177f, -0.2f, -0.12f);
+                while (supportZ > minZ && Vector3.Distance(shoulder, hip + new Vector3(0f, -0.03f, supportZ)) > 0.55f) supportZ -= 0.01f;
+                float bottom = SurfaceBelow(pack, new Vector3(0f, 0f, supportZ));
+                // palm cradling the underside from the left, thumb along the left side, fingers up the right side
+                SetPose(so, "leftSupport", Palm(new Vector3(-0.01f, bottom - 0.003f, supportZ), new Vector3(0.8f, 0.45f, 0.4f), new Vector3(0.35f, 1f, 0f)));
+                if (supportZ < s.supportZ - 0.001f) Debug.Log($"[LowPolyWeaponsBuilder] {s.prefab}: support hand brought back to z {supportZ:F2} to stay in reach");
+                so.FindProperty("leftShape").enumValueIndex = (int)HandShape.Wrap;
+            }
+
+            if (magT != null)
+            {
+                var mb = PartBounds(magT);
+                Pose onMag = s.reload == ReloadStyle.Rocket
+                    ? Palm(new Vector3(SideOf(pack, new Vector3(mb.min.x - 0.05f, mb.center.y, mb.max.z - 0.29f)) - 0.004f, mb.center.y, mb.max.z - 0.29f),
+                           new Vector3(0.15f, 0.5f, 0.85f), Vector3.right) // palm on the left of the rocket, just behind the warhead's widest part
+                    : s.magInGrip
+                    ? Palm(new Vector3(mb.center.x, mb.min.y - 0.006f, mb.center.z), new Vector3(0.15f, 0f, 1f), Vector3.up) // palm under the base
+                    : Palm(new Vector3(mb.min.x - 0.005f, mb.center.y - mb.extents.y * 0.25f, mb.center.z), new Vector3(0f, -0.15f, 1f), Vector3.right); // palm on its left side
+                SetPose(so, "magazineHand", onMag);
+                focus = s.reload == ReloadStyle.Rocket ? new Vector3(mb.center.x, mb.center.y, mb.max.z - 0.375f) // the muzzle it goes in at
+                      : s.magInGrip ? new Vector3(mb.center.x, mb.min.y, mb.center.z) : new Vector3(mb.center.x, mb.max.y, mb.center.z);
+                so.FindProperty("pouch").vector3Value = new Vector3(-0.16f, -0.42f, 0.02f);
+            }
+            if (boltT != null)
+            {
+                var bb = PartBounds(boltT);
+                Pose onBolt;
+                if (s.pistolHold) // overhand on the slide's rear serrations
+                    onBolt = Palm(new Vector3(bb.center.x, bb.max.y + 0.006f, bb.min.z + 0.022f), new Vector3(1f, -0.2f, 0f), Vector3.down);
+                else if (bb.center.x > 0.012f) // handle on the right: the right hand lets go of the grip and racks it
+                {
+                    onBolt = Palm(new Vector3(bb.max.x + 0.014f, bb.center.y + 0.002f, bb.center.z + 0.012f), new Vector3(-0.15f, 0.35f, 1f), new Vector3(-1f, 0f, -0.25f));
+                    so.FindProperty("chargeHand").enumValueIndex = (int)Side.Right;
+                }
+                else if (s.reload == ReloadStyle.Shells) // pump: the left hand stays on it
+                    onBolt = Palm(new Vector3(0f, bb.min.y - 0.004f, bb.center.z), new Vector3(0.9f, 0.25f, 0.35f), Vector3.up);
+                else if (!s.magInGrip && magT != null) // T-handle at the back of a rifle: on empty the palm hits the bolt catch instead
+                {
+                    var mb = PartBounds(magT);
+                    onBolt = Palm(new Vector3(mb.min.x - 0.012f, mb.max.y + 0.01f, mb.max.z + 0.005f), new Vector3(0.1f, 0.5f, 1f), new Vector3(1f, 0f, -0.1f));
+                    so.FindProperty("chargePulls").intValue = 0;
+                }
+                else // on top (cocking knob): fingers hooked over it from behind
+                    onBolt = Palm(new Vector3(bb.center.x, bb.max.y + 0.01f, bb.min.z - 0.008f), new Vector3(0f, -0.6f, 0.8f), new Vector3(0f, -0.8f, -0.6f));
+                SetPose(so, "boltHand", onBolt);
+            }
+            if (coverT != null)
+            {
+                var cb = PartBounds(coverT);
+                SetPose(so, "coverHand", Palm(new Vector3(cb.center.x, cb.max.y + 0.006f, cb.min.z + 0.03f), Vector3.forward, Vector3.down));
+                focus = Vector3.Lerp(focus, cb.center, 0.5f);
+            }
+            if (s.reload == ReloadStyle.Shells)
+            {
+                float bottom = SurfaceBelow(pack, new Vector3(0f, 0f, s.shellPortZ));
+                // shell nose-forward under the port, tilted up into it; the thumb pushes it home
+                var port = new Pose(new Vector3(0f, bottom - 0.012f, s.shellPortZ - 0.03f), Quaternion.Euler(-20f, 0f, 0f));
+                SetPose(so, "shellAtPort", port);
+                focus = port.position;
+                SetPose(so, "shellHand", Palm(port.position + port.rotation * new Vector3(0f, -0.022f, -0.035f), port.rotation * new Vector3(0f, 0.35f, 1f), port.rotation * Vector3.up));
+                so.FindProperty("pouch").vector3Value = new Vector3(-0.14f, -0.4f, 0f);
+                so.FindProperty("shell").objectReferenceValue = Shell(root);
+            }
+            // the reload pose turns the gun (reloadEuler) and moves it so the worked-on part sits low and just right of
+            // the middle of the view, where the hands' work can be seen
+            // a pistol is worked lower down, so the arm racking the slide passes under the line of sight
+            // a gun with the magazine in the grip, and the M249's high feed cover, are worked lower and further out
+            Vector3 view = s.reloadView != Vector3.zero ? s.reloadView
+                         : s.magInGrip ? new Vector3(0f, -0.17f, 0.4f)
+                         : s.reload == ReloadStyle.BoxAndCover ? new Vector3(0.02f, -0.11f, 0.46f)
+                         : new Vector3(0.02f, -0.04f, 0.42f);
+            Vector3 reloadOffset = view - (hip + Quaternion.Euler(s.reloadEuler) * focus);
+            so.FindProperty("reloadOffset").vector3Value = reloadOffset;
+            so.FindProperty("reloadEuler").vector3Value = s.reloadEuler;
+            // the launcher is turned right round while loading: put the rocket bag at the left hip in camera terms
+            // (the pouch is in gun space), below the view
+            if (s.reload == ReloadStyle.Rocket)
+                so.FindProperty("pouch").vector3Value = Quaternion.Inverse(Quaternion.Euler(s.reloadEuler)) * (new Vector3(-0.22f, -0.5f, 0.08f) - (hip + reloadOffset));
+        }
+
+        /// <summary>x of the gun's left surface at a point (root space), found with a ray from the left.</summary>
+        public static float SideOf(GameObject pack, Vector3 from)
+        {
+            var temp = new List<MeshCollider>();
+            foreach (var mf in pack.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                temp.Add(mc);
+            }
+            var root = pack.transform.parent;
+            var keep = root.position;
+            Vector3 o = new Vector3(0f, -500f, 0f);
+            root.position = o;
+            Physics.SyncTransforms();
+            try
+            {
+                float best = float.MaxValue, x = from.x + 0.05f;
+                foreach (var h in Physics.RaycastAll(o + from, Vector3.right, 0.2f))
+                    if (temp.Contains(h.collider as MeshCollider) && h.distance < best) { best = h.distance; x = h.point.x - o.x; }
+                if (best == float.MaxValue) Debug.LogWarning($"[LowPolyWeaponsBuilder] {root.name}: nothing to the right of {from}");
+                return x;
+            }
+            finally
+            {
+                root.position = keep;
+                foreach (var mc in temp) Object.DestroyImmediate(mc);
+                Physics.SyncTransforms();
+            }
+        }
+
+        /// <summary>Height of the gun's underside at a point (root space), found with a ray up from below.</summary>
+        public static float SurfaceBelow(GameObject pack, Vector3 at)
+        {
+            var temp = new List<MeshCollider>();
+            foreach (var mf in pack.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                temp.Add(mc);
+            }
+            var root = pack.transform.parent;
+            var keep = root.position;
+            Vector3 o = new Vector3(0f, -500f, 0f);
+            root.position = o;
+            Physics.SyncTransforms();
+            try
+            {
+                float best = float.MaxValue, y = at.y - 0.03f;
+                foreach (var h in Physics.RaycastAll(o + new Vector3(at.x, at.y - 0.4f, at.z), Vector3.up, 0.5f))
+                    if (temp.Contains(h.collider as MeshCollider) && h.distance < best) { best = h.distance; y = h.point.y - o.y; }
+                if (best == float.MaxValue) Debug.LogWarning($"[LowPolyWeaponsBuilder] {pack.transform.parent.name}: nothing under the gun at z {at.z:F2}");
+                return y;
+            }
+            finally
+            {
+                root.position = keep;
+                foreach (var mc in temp) Object.DestroyImmediate(mc);
+                Physics.SyncTransforms();
+            }
+        }
+
+        public const string RocketPrefabPath = VmFolder + "/PRJ_RPG7_Rocket.prefab";
+
+        /// <summary>
+        /// The flying RPG-7 rocket: the pack's own rocket model (warhead forward along +Z), a smoke trail from its
+        /// tail, the motor's flame and light. RocketProjectile flies it.
+        /// </summary>
+        public static GameObject BuildRocketPrefab()
+        {
+            var packPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PackFolder}/Prefabs/RPG7.prefab");
+            if (packPrefab == null) throw new FileNotFoundException("Low Poly Weapons VOL.1 is missing RPG7");
+            var source = packPrefab.transform.Find("Rocket");
+            if (source == null) throw new System.Exception("RPG7 has no Rocket part");
+            var cfgGuid = AssetDatabase.FindAssets("t:ThrowablesConfig");
+            if (cfgGuid.Length == 0) throw new FileNotFoundException("ThrowablesConfig asset missing (Build Throwables first)");
+            var cfg = AssetDatabase.LoadAssetAtPath<ThrowablesConfig>(AssetDatabase.GUIDToAssetPath(cfgGuid[0]));
+
+            var root = new GameObject("PRJ_RPG7_Rocket");
+            try
+            {
+                var srcMesh = source.GetComponent<MeshFilter>().sharedMesh;
+                var body = new GameObject("Body");
+                body.transform.SetParent(root.transform, false);
+                body.AddComponent<MeshFilter>().sharedMesh = srcMesh;
+                var br = body.AddComponent<MeshRenderer>();
+                br.sharedMaterial = Material();
+                // the pack's rocket points its warhead along -Z: turn it round, nose at +Z, middle at the origin
+                body.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Vector3 c = srcMesh.bounds.center;
+                body.transform.localPosition = -(body.transform.localRotation * Vector3.Scale(c, source.localScale));
+                body.transform.localScale = source.localScale;
+                float tail = -srcMesh.bounds.extents.z * source.localScale.z;
+
+                var trailGo = new GameObject("SmokeTrail");
+                trailGo.transform.SetParent(root.transform, false);
+                trailGo.transform.localPosition = new Vector3(0f, 0f, tail);
+                var trail = trailGo.AddComponent<TrailRenderer>();
+                trail.sharedMaterial = cfg.smokeMaterial;
+                trail.time = 1.8f;
+                trail.minVertexDistance = 0.15f;
+                trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.12f), new Keyframe(0.25f, 0.45f), new Keyframe(1f, 1.1f));
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(new Color(0.85f, 0.83f, 0.8f), 0f), new GradientColorKey(new Color(0.55f, 0.54f, 0.52f), 1f) },
+                          new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.35f, 0.4f), new GradientAlphaKey(0f, 1f) });
+                trail.colorGradient = g;
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trail.textureMode = LineTextureMode.Stretch;
+
+                // the motor's flame: a disc seen from behind (the shooter's view) and two long ones seen from the side
+                var flame = new GameObject("MotorFlame");
+                flame.transform.SetParent(root.transform, false);
+                flame.transform.localPosition = new Vector3(0f, 0f, tail - 0.05f);
+                for (int i = 0; i < 3; i++)
+                {
+                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    Object.DestroyImmediate(q.GetComponent<Collider>());
+                    q.name = i == 0 ? "Back" : "Side" + i;
+                    q.transform.SetParent(flame.transform, false);
+                    q.transform.localRotation = i == 0 ? Quaternion.identity : Quaternion.Euler(0f, 90f, i == 1 ? 0f : 90f);
+                    q.transform.localPosition = i == 0 ? Vector3.zero : new Vector3(0f, 0f, -0.06f);
+                    q.transform.localScale = i == 0 ? new Vector3(0.18f, 0.18f, 1f) : new Vector3(0.26f, 0.1f, 1f);
+                    var fr = q.GetComponent<MeshRenderer>();
+                    fr.sharedMaterial = Phase1ContentBuilder.GetMat("Flash");
+                    fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+
+                var lightGo = new GameObject("MotorLight");
+                lightGo.transform.SetParent(root.transform, false);
+                lightGo.transform.localPosition = new Vector3(0f, 0f, tail - 0.1f);
+                var light = lightGo.AddComponent<Light>();
+                light.type = LightType.Point; light.range = 4f; light.intensity = 3f;
+                light.color = new Color(1f, 0.7f, 0.35f); light.shadows = LightShadows.None;
+
+                var rocket = root.AddComponent<RocketProjectile>();
+                var so = new SerializedObject(rocket);
+                so.FindProperty("smokeTrail").objectReferenceValue = trail;
+                so.FindProperty("motorLight").objectReferenceValue = light;
+                so.FindProperty("motorFlame").objectReferenceValue = flame;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                return PrefabUtility.SaveAsPrefabAsset(root, RocketPrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>A 12-gauge shell: red hull and brass head, nose along +Z, 70 mm long.</summary>
+        private static Transform Shell(Transform root)
+        {
+            var shell = new GameObject("Shell").transform;
+            shell.SetParent(root, false);
+            void Part(string name, float z, float length, float radius, string mat)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(c.GetComponent<Collider>());
+                c.name = name;
+                c.transform.SetParent(shell, false);
+                c.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                c.transform.localPosition = new Vector3(0f, 0f, z);
+                c.transform.localScale = new Vector3(radius * 2f, length * 0.5f, radius * 2f);
+                var r = c.GetComponent<MeshRenderer>();
+                r.sharedMaterial = Phase1ContentBuilder.GetMat(mat);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Part("Hull", 0.006f, 0.058f, 0.0093f, "ShellHull");
+            Part("Head", -0.029f, 0.012f, 0.0096f, "ShellBrass");
+            shell.gameObject.SetActive(false);
+            return shell;
         }
 
         private static Transform Find(Transform pack, string path)

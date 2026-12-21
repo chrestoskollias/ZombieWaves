@@ -30,6 +30,7 @@ namespace ZombieWaves.EditorTools
             { "ak74", 1500 },
             { "arc_caster", 2500 },
             { "m107", 3000 },
+            { "rpg7", 3000 },
         };
 
         public static int PriceFor(string weaponId) => weaponId != null && Prices.TryGetValue(weaponId, out int p) ? p : 1000;

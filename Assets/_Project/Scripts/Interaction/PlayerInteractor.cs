@@ -8,7 +8,7 @@ namespace ZombieWaves.Interaction
     /// Finds the interactable the player is near and looking towards, shows its
     /// prompt (through the HUD) and uses it when Interact is pressed or held.
     /// </summary>
-    public class PlayerInteractor : MonoBehaviour, IPlayerTickable
+    public class PlayerInteractor : MonoBehaviour, IPlayerTickable, IRunsWhileMounted
     {
         [SerializeField] private Transform viewOrigin;
         [SerializeField] private float radius = 1.8f;
@@ -31,7 +31,10 @@ namespace ZombieWaves.Interaction
 
         public void Tick(PlayerController player, in PlayerInputFrame input, float dt)
         {
-            Focus = playerHealth != null && playerHealth.IsDowned ? null : FindBest(player);
+            // on a mounted gun the only thing to use is the gun itself (Interact lets go of it)
+            Focus = playerHealth != null && playerHealth.IsDowned ? null
+                  : player.Mount is IInteractable mount ? mount
+                  : FindBest(player);
             Prompt = Focus?.GetPrompt(player);
             if (Focus == null || !Focus.CanInteract(player)) { HoldProgress = 0f; return; }
 

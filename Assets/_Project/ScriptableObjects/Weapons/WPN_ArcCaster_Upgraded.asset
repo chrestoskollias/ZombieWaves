@@ -47,6 +47,12 @@ MonoBehaviour:
   chainTargets: 6
   chainRadius: 6
   chainDamageFalloff: 0.7
+  projectilePrefab: {fileID: 0}
+  projectileSpeed: 75
+  blastRadius: 6
+  blastInnerRadius: 2.5
+  blastSelfRadius: 4.5
+  blastSelfDamage: 80
   upgradedVersion: {fileID: 0}
   baseVersion: {fileID: 11400000, guid: c91ad5514ea49c745a0f083ce292335c, type: 2}
   viewmodelPrefab: {fileID: 4674998832526715145, guid: 32b36cc2ebb132f468006afb7b957a52, type: 3}

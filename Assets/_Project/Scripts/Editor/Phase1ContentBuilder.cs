@@ -83,6 +83,8 @@ namespace ZombieWaves.EditorTools
             M["GunEnergy"] = energy;
 
             M["Dummy"] = LitMat("Assets/_Project/Art/Materials/M_TestDummy.mat", new Color(0.78f, 0.66f, 0.48f), 0.2f, 0f);
+            M["ShellHull"] = LitMat(GunMatFolder + "/M_Shell_Hull.mat", new Color(0.55f, 0.06f, 0.05f), 0.45f, 0f);
+            M["ShellBrass"] = LitMat(GunMatFolder + "/M_Shell_Brass.mat", new Color(0.78f, 0.6f, 0.3f), 0.6f, 0.9f);
             M["Plaque"] = LitMat("Assets/_Project/Art/Materials/M_WeaponPlaque.mat", new Color(0.3f, 0.24f, 0.18f), 0.2f, 0f);
             AssetDatabase.SaveAssets();
         }
@@ -235,6 +237,16 @@ namespace ZombieWaves.EditorTools
             g.Box("SightRear", new Vector3(0f, 0.05f, -0.05f), new Vector3(0.024f, 0.02f, 0.012f), "GunMetal");
             g.Box("SightFront", new Vector3(0f, 0.05f, 0.17f), new Vector3(0.006f, 0.02f, 0.01f), "GunEnergy");
             g.Muzzle(new Vector3(0f, 0f, 0.39f), arc: true);
+            // hands only: no moving parts and no hand reload (the cell recharges)
+            var hands = new GameObject("Hands");
+            hands.transform.SetParent(g.Root.transform, false);
+            var so = new SerializedObject(hands.AddComponent<GunAnimator>());
+            so.FindProperty("reloadStyle").enumValueIndex = (int)ReloadStyle.None;
+            var right = LowPolyWeaponsBuilder.Palm(new Vector3(0.021f, -0.068f, -0.062f), new Vector3(-0.25f, 0.2f, 1f), new Vector3(-1f, 0f, 0.15f));
+            var left = LowPolyWeaponsBuilder.Palm(new Vector3(0f, -0.044f, 0.15f), new Vector3(0.9f, 0.25f, 0.35f), Vector3.up);
+            so.FindProperty("rightGrip.position").vector3Value = right.position; so.FindProperty("rightGrip.rotation").quaternionValue = right.rotation;
+            so.FindProperty("leftSupport.position").vector3Value = left.position; so.FindProperty("leftSupport.rotation").quaternionValue = left.rotation;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return g.Save(VmFolder + "/VM_ArcCaster.prefab");
         }
 
@@ -319,15 +331,27 @@ namespace ZombieWaves.EditorTools
             sniper.moveSpeedMultiplier = 0.85f; sniper.equipTime = 0.9f; sniper.penetration = 5;
             sniper.scoped = true;
 
+            // RPG-7: one rocket in the tube, six on your back; Mystery Box only
+            var rpg = Weapon("WPN_RPG7", "rpg7", "RPG-7", WeaponClass.Launcher, 3000, "VM_RPG7");
+            rpg.fireMode = FireMode.SemiAuto; rpg.roundsPerMinute = 40; rpg.damage = 900; rpg.headshotMultiplier = 1f;
+            rpg.range = 150; rpg.falloffStart = 150; rpg.falloffEnd = 150; rpg.minDamageMultiplier = 1f;
+            rpg.magazineSize = 1; rpg.maxReserveAmmo = 6; rpg.reloadTime = 3.2f;
+            rpg.hipSpread = 2f; rpg.adsSpread = 0.15f; rpg.moveSpread = 1.5f;
+            rpg.recoilUp = 5f; rpg.recoilSide = 1f; rpg.adsFieldOfView = 55; rpg.adsTime = 0.4f;
+            rpg.moveSpeedMultiplier = 0.85f; rpg.equipTime = 0.9f;
+            rpg.special = SpecialEffect.Rocket;
+            rpg.projectilePrefab = LowPolyWeaponsBuilder.BuildRocketPrefab();
+            rpg.projectileSpeed = 75f; rpg.blastRadius = 6f; rpg.blastInnerRadius = 2.5f; rpg.blastSelfRadius = 4.5f; rpg.blastSelfDamage = 80f;
+
             // where each gun sits on screen comes from its real sights (LowPolyWeaponsBuilder measured them)
-            foreach (var (w, vm) in new[] { (pistol, "VM_M1911"), (smg, "VM_Uzi"), (shotgun, "VM_Benelli"), (ar, "VM_M4"), (lmg, "VM_M249"), (ak, "VM_AK74"), (sniper, "VM_M107") })
+            foreach (var (w, vm) in new[] { (pistol, "VM_M1911"), (smg, "VM_Uzi"), (shotgun, "VM_Benelli"), (ar, "VM_M4"), (lmg, "VM_M249"), (ak, "VM_AK74"), (sniper, "VM_M107"), (rpg, "VM_RPG7") })
             {
                 var r = LowPolyWeaponsBuilder.Get(vm);
                 w.adsOffset = r.AdsOffset;
-                w.hipOffset = r.HipOffset(w.weaponClass == WeaponClass.Pistol ? 0.13f : 0.12f);
+                w.hipOffset = r.HipFor(w.weaponClass == WeaponClass.Pistol);
             }
 
-            foreach (var w in new[] { pistol, smg, shotgun, ar, lmg, arc, ak, sniper }) EditorUtility.SetDirty(w);
+            foreach (var w in new[] { pistol, smg, shotgun, ar, lmg, arc, ak, sniper, rpg }) EditorUtility.SetDirty(w);
             AssetDatabase.SaveAssets();
         }
 

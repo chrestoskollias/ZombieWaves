@@ -279,7 +279,7 @@ namespace ZombieWaves.EditorTools
             // COD style: the starting pistol never comes out; the wonder weapon is rare
             var entries = new (string file, float weight)[]
             {
-                ("WPN_SMG", 3f), ("WPN_Shotgun", 3f), ("WPN_AssaultRifle", 3f), ("WPN_AK74", 3f), ("WPN_LMG", 2f), ("WPN_M107", 2f), ("WPN_ArcCaster", 1f),
+                ("WPN_SMG", 3f), ("WPN_Shotgun", 3f), ("WPN_AssaultRifle", 3f), ("WPN_AK74", 3f), ("WPN_LMG", 2f), ("WPN_M107", 2f), ("WPN_RPG7", 1.5f), ("WPN_ArcCaster", 1f),
             };
             list.arraySize = entries.Length;
             for (int i = 0; i < entries.Length; i++)

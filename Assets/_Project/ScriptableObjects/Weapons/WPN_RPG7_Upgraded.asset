@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_RPG7_Upgraded
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: rpg7_upgraded
+  displayName: Hellbringer
+  weaponClass: 7
+  pointsCost: 3000
+  fireMode: 0
+  roundsPerMinute: 44
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 1800
+  headshotMultiplier: 1
+  range: 150
+  falloffStart: 150
+  falloffEnd: 150
+  minDamageMultiplier: 1
+  penetration: 2
+  magazineSize: 2
+  maxReserveAmmo: 12
+  reloadTime: 3.2
+  reloadOneAtATime: 0
+  hipSpread: 2
+  adsSpread: 0.15
+  moveSpread: 1.5
+  recoilUp: 5
+  recoilSide: 1
+  adsRecoilMultiplier: 0.6
+  adsFieldOfView: 55
+  adsTime: 0.4
+  moveSpeedMultiplier: 0.85
+  adsSensitivityMultiplier: 0.7
+  equipTime: 0.9
+  scoped: 0
+  special: 2
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  projectilePrefab: {fileID: 2703402134842534848, guid: 6e0e1c1310a0cf8439102e060860c218, type: 3}
+  projectileSpeed: 75
+  blastRadius: 7.5
+  blastInnerRadius: 2.5
+  blastSelfRadius: 4.5
+  blastSelfDamage: 80
+  upgradedVersion: {fileID: 0}
+  baseVersion: {fileID: 11400000, guid: 1d3dbfe54207a6640a2e73ba6b3ee6df, type: 2}
+  viewmodelPrefab: {fileID: 4723114431768142117, guid: 446f47a8319dab1478e2b322343a9d8d, type: 3}
+  hipOffset: {x: 0.1, y: -0.19840774, z: 0.36476392}
+  adsOffset: {x: 0, y: -0.12840775, z: 0.41476393}
+  tracerColor: {r: 0.78, g: 0.45, b: 1, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

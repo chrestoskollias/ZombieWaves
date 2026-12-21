@@ -215,6 +215,19 @@ namespace ZombieWaves.Player
             verticalVelocity = 0f;
         }
 
+        /// <summary>
+        /// Manning a mounted gun: the gun puts the player behind it every frame. The capsule is switched off meanwhile
+        /// so it never snags on the emplacement; Teleport switches it back on when the player lets go.
+        /// </summary>
+        public void PlaceMounted(Vector3 position, Quaternion rotation)
+        {
+            if (controller.enabled) controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            horizontalVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+            IsSprinting = false;
+        }
+
         private bool jumpBlockedThisFrame;
 
         private float HeightFor(Stance s) => s == Stance.Prone ? proneHeight : s == Stance.Crouching ? crouchHeight : standHeight;

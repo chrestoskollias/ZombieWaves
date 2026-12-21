@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3baba13b184cd489a02cc139245b72, type: 3}
+  m_Name: WPN_M2
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Weapons.WeaponDefinition
+  weaponId: m2_50cal
+  displayName: M2 .50 Cal
+  weaponClass: 4
+  pointsCost: 0
+  fireMode: 1
+  roundsPerMinute: 550
+  burstCount: 3
+  pelletsPerShot: 1
+  damage: 220
+  headshotMultiplier: 2
+  range: 200
+  falloffStart: 120
+  falloffEnd: 200
+  minDamageMultiplier: 0.8
+  penetration: 4
+  magazineSize: 100
+  maxReserveAmmo: 300
+  reloadTime: 6
+  reloadOneAtATime: 0
+  hipSpread: 0.9
+  adsSpread: 0.35
+  moveSpread: 0
+  recoilUp: 0.35
+  recoilSide: 0.2
+  adsRecoilMultiplier: 0.7
+  adsFieldOfView: 50
+  adsTime: 0.25
+  moveSpeedMultiplier: 1
+  adsSensitivityMultiplier: 0.6
+  equipTime: 0.5
+  scoped: 0
+  special: 0
+  chainTargets: 4
+  chainRadius: 6
+  chainDamageFalloff: 0.7
+  projectilePrefab: {fileID: 0}
+  projectileSpeed: 75
+  blastRadius: 6
+  blastInnerRadius: 2.5
+  blastSelfRadius: 4.5
+  blastSelfDamage: 80
+  upgradedVersion: {fileID: 0}
+  baseVersion: {fileID: 0}
+  viewmodelPrefab: {fileID: 0}
+  hipOffset: {x: 0.16, y: -0.17, z: 0.38}
+  adsOffset: {x: 0, y: -0.09, z: 0.26}
+  tracerColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

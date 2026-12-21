@@ -26,7 +26,7 @@ namespace ZombieWaves.Weapons
     /// so it can run on a server for networked play later.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public class WeaponController : MonoBehaviour, IPlayerTickable
+    public class WeaponController : MonoBehaviour, IPlayerTickable, IRunsWhileMounted
     {
         [SerializeField] private WeaponInventory inventory;
         [SerializeField] private PlayerLook look;
@@ -45,7 +45,11 @@ namespace ZombieWaves.Weapons
         public int TickOrder => 10;
 
         public WeaponInventory Inventory => inventory;
-        public WeaponInstance Current => (InLastStand && lastStandInstance != null) ? lastStandInstance : (inventory != null ? inventory.Current : null);
+        public WeaponInstance Current => (InLastStand && lastStandInstance != null) ? lastStandInstance
+                                       : mountedInstance != null ? mountedInstance
+                                       : (inventory != null ? inventory.Current : null);
+        /// <summary>The mounted gun being manned (its belt is Current meanwhile), or null.</summary>
+        public MountedGun Mounted { get; private set; }
         public float AimAmount { get; private set; }
         public bool IsAiming => AimAmount > 0.5f;
         public bool IsReloading { get; private set; }
@@ -87,6 +91,7 @@ namespace ZombieWaves.Weapons
         [System.NonSerialized] private WeaponInstance lastStandInstance;
         private int slotBeforeLastStand;
         [System.NonSerialized] private WeaponInstance equippedInstance;
+        [System.NonSerialized] private WeaponInstance mountedInstance;
 
         private static readonly RaycastHit[] HitBuffer = new RaycastHit[24];
         private static readonly Collider[] OverlapBuffer = new Collider[32];
@@ -130,7 +135,7 @@ namespace ZombieWaves.Weapons
             }
 
             // ---------- switching weapons
-            if (!InLastStand && !IsSwitching)
+            if (!InLastStand && !IsSwitching && Mounted == null)
             {
                 if (input.SelectSlot >= 0) inventory.Select(input.SelectSlot);
                 else if (input.SwitchPressed) inventory.SwitchToOther();
@@ -238,6 +243,26 @@ namespace ZombieWaves.Weapons
             nextFireTime = Time.time + def.SecondsPerShot / Mathf.Max(0.1f, FireRateMultiplier);
 
             GetShotRay(def.range, out Vector3 origin, out Vector3 forward);
+
+            if (def.special == SpecialEffect.Rocket)
+            {
+                // the rocket leaves the tube on the right shoulder, a little ahead, and flies where the sights point
+                Vector3 dir = RandomInCone(forward, CurrentSpread);
+                Vector3 up = Vector3.Cross(dir, Vector3.Cross(Vector3.up, dir)).normalized;
+                Vector3 right = Vector3.Cross(up, dir).normalized;
+                Vector3 start = origin + dir * 0.7f + right * (CameraBehindPlayer ? 0f : 0.06f) - up * 0.04f;
+                Vector3 aimPoint = Physics.Raycast(origin, dir, out var aimHit, def.range, ~(1 << LayerMask.NameToLayer("Viewmodel")), QueryTriggerInteraction.Ignore)
+                    && !aimHit.collider.transform.IsChildOf(transform) ? aimHit.point : origin + dir * def.range;
+                Vector3 fly = (aimPoint - start).sqrMagnitude > 1f ? (aimPoint - start).normalized : dir;
+                RocketProjectile.Launch(def, gameObject, start, fly);
+                if (look != null)
+                {
+                    float m = Mathf.Lerp(1f, def.adsRecoilMultiplier, AimAmount);
+                    look.AddRecoil(def.recoilUp * m, UnityEngine.Random.Range(-def.recoilSide, def.recoilSide) * m);
+                }
+                Fired?.Invoke(w);
+                return;
+            }
 
             Health firstDamaged = null;
             Vector3 firstPoint = Vector3.zero;
@@ -453,6 +478,24 @@ namespace ZombieWaves.Weapons
             switchDuration = w.Definition.equipTime;
             switchEndTime = Time.time + switchDuration;
             Equipped?.Invoke(w);
+        }
+
+        /// <summary>Takes hold of a mounted gun: its ammo becomes the current weapon until Dismount (the carried guns are kept).</summary>
+        public void Mount(MountedGun gun, WeaponInstance ammo)
+        {
+            if (gun == null || ammo == null) return;
+            Mounted = gun;
+            mountedInstance = ammo;
+            BeginEquip();
+        }
+
+        /// <summary>Lets go of the mounted gun and brings the carried gun back up.</summary>
+        public void Dismount()
+        {
+            if (Mounted == null) return;
+            Mounted = null;
+            mountedInstance = null;
+            BeginEquip();
         }
 
         /// <summary>Downed: only a pistol can be used.</summary>

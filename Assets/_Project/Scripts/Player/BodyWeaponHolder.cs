@@ -53,6 +53,14 @@ namespace ZombieWaves.Player
         private string currentState;
         private float lastReloadProgress;
         private Transform[] spine;
+        private ArmRig arms;
+        private ThrowController throwing;
+        private GunAnimator parts;
+        private float leftHandWeight;
+        /// <summary>How much the left hand is held on the gun by IK (fore-end, or the reload's steps).</summary>
+        public float LeftHandWeight => leftHandWeight;
+        public ArmRig Arms => arms;
+        public GunAnimator Parts => parts;
         private UnityEngine.Rendering.ShadowCastingMode appliedShadow = (UnityEngine.Rendering.ShadowCastingMode)(-1);
 
         /// <summary>The gun model in the hand is showing.</summary>
@@ -74,8 +82,11 @@ namespace ZombieWaves.Player
             if (melee == null) melee = GetComponent<MeleeController>();
             if (look == null) look = GetComponent<PlayerLook>();
             animator = body != null ? body.Animator : GetComponentInChildren<Animator>();
+            throwing = GetComponent<ThrowController>();
             if (animator != null)
             {
+                arms = new ArmRig(animator.transform);
+                if (!arms.Valid) arms = null;
                 armsLayer = animator.GetLayerIndex(ArmsLayer);
                 if (animator.isHuman)
                     spine = new[]
@@ -143,6 +154,8 @@ namespace ZombieWaves.Player
 
         private void LateUpdate()
         {
+            if (weapons != null && weapons.Mounted != null) { HandsOnMountedGun(weapons.Mounted); return; }
+            mountedHandsWeight = 0f;
             if (model == null || animator == null) return;
 
             bool pistol = shownDef != null && shownDef.weaponClass == WeaponClass.Pistol;
@@ -153,7 +166,51 @@ namespace ZombieWaves.Player
             // Turn the upper body so the barrel lines up with the shot direction (the stance clips
             // twist the torso, and the player looks up and down). Two passes: the bones share the turn.
             float w = armsWeight * correctWeight * aimCorrection;
-            if (spine == null || weapons == null || w < 0.001f || !model.gameObject.activeSelf) return;
+            if (spine != null && weapons != null && w >= 0.001f && model.gameObject.activeSelf) TurnSpine(w);
+            LeftHandOnGun();
+        }
+
+        /// <summary>
+        /// The left hand holds the gun where the first-person hands do (fore-end, or cupping a pistol grip) and follows
+        /// the same reload: it takes the magazine out, swaps it and racks the bolt. Off while throwing or slashing.
+        /// </summary>
+        private void LeftHandOnGun()
+        {
+            bool busy = (throwing != null && throwing.IsThrowing) || (melee != null && melee.IsAttacking);
+            bool on = arms != null && parts != null && model.gameObject.activeSelf && !busy && armsWeight > 0.5f;
+            leftHandWeight = Mathf.MoveTowards(leftHandWeight, on ? 1f : 0f, Time.deltaTime / 0.15f);
+            if (arms == null || parts == null || leftHandWeight <= 0.001f) return;
+            var shoulder = arms.Upper(Side.Left).position;
+            Vector3 hint = shoulder - animator.transform.right * 0.3f - animator.transform.up * 0.5f + animator.transform.forward * 0.1f;
+            arms.Solve(Side.Left, parts.LeftWorldPosition, parts.LeftWorldRotation, hint, leftHandWeight);
+            if (leftHandWeight > 0.5f) arms.SetFingers(Side.Left, parts.LeftShapeFrom, parts.LeftShapeTo, parts.LeftShapeBlend);
+        }
+
+        private float mountedHandsWeight;
+
+        /// <summary>Manning a mounted gun: both hands go to its spade grips (and follow its reload) with IK.</summary>
+        private void HandsOnMountedGun(MountedGun gun)
+        {
+            var p = gun.Parts;
+            if (arms == null || animator == null || p == null) return;
+            mountedHandsWeight = Mathf.MoveTowards(mountedHandsWeight, 1f, Time.deltaTime / 0.2f);
+            Transform body = animator.transform;
+            foreach (var side in new[] { Side.Left, Side.Right })
+            {
+                float s = side == Side.Left ? -1f : 1f;
+                Vector3 hint = arms.Upper(side).position + body.right * (0.3f * s) - body.up * 0.5f + body.forward * 0.1f;
+                bool left = side == Side.Left;
+                arms.Solve(side, left ? p.LeftWorldPosition : p.RightWorldPosition, left ? p.LeftWorldRotation : p.RightWorldRotation, hint, mountedHandsWeight);
+                if (mountedHandsWeight > 0.5f)
+                {
+                    if (left) arms.SetFingers(side, p.LeftShapeFrom, p.LeftShapeTo, p.LeftShapeBlend);
+                    else arms.SetFingers(side, p.RightShapeFrom, p.RightShapeTo, p.RightShapeBlend);
+                }
+            }
+        }
+
+        private void TurnSpine(float w)
+        {
             weapons.GetShotRay(shownDef.range, out _, out Vector3 aim);
             int n = 0;
             foreach (var b in spine) if (b != null) n++;
@@ -191,7 +248,7 @@ namespace ZombieWaves.Player
         private void BuildModel(WeaponDefinition def)
         {
             if (model != null) Destroy(model.gameObject);
-            model = null; muzzle = null; muzzleFlash = null;
+            model = null; muzzle = null; muzzleFlash = null; parts = null;
             shownDef = def;
             currentState = null;
             if (def == null || def.viewmodelPrefab == null || gunRoot == null) return;
@@ -209,7 +266,7 @@ namespace ZombieWaves.Player
                 var f = muzzle.Find("MuzzleFlash");
                 if (f != null) { muzzleFlash = f.gameObject; muzzleFlash.SetActive(false); }
             }
-            var parts = go.GetComponentInChildren<ZombieWaves.Weapons.GunAnimator>(true);
+            parts = go.GetComponentInChildren<ZombieWaves.Weapons.GunAnimator>(true);
             if (parts != null) parts.Bind(weapons);
             appliedShadow = (UnityEngine.Rendering.ShadowCastingMode)(-1);
             if (body != null) ApplyShadow();

@@ -62,6 +62,10 @@ namespace ZombieWaves.Weapons
         public bool KnifeVisible => knife != null && knife.gameObject.activeSelf;
 
         public Transform Muzzle => muzzle;
+        /// <summary>The gun model in your hands (null when none).</summary>
+        public Transform GunModel => model;
+        /// <summary>Where the gun sits (camera space) before sway, bob, recoil and reload moves: hip or aimed.</summary>
+        public Vector3 RestGunPosition => def != null && weapons != null ? Vector3.Lerp(def.hipOffset, def.adsOffset, weapons.AimAmount) : Vector3.zero;
 
         private void Awake()
         {
@@ -158,7 +162,8 @@ namespace ZombieWaves.Weapons
         {
             if (effects == null) return;
             // Start the trail a little in front of the camera, where the barrel appears on screen.
-            Vector3 from = ThirdPersonMuzzle(out Vector3 m) ? m : muzzle != null ? MuzzleWorldOnMainCamera() : start;
+            Vector3 from = weapons != null && weapons.Mounted != null && weapons.Mounted.Muzzle != null ? weapons.Mounted.Muzzle.position // the mounted gun is in the world
+                         : ThirdPersonMuzzle(out Vector3 m) ? m : muzzle != null ? MuzzleWorldOnMainCamera() : start;
             effects.SpawnTracer(from, end, color);
         }
 
@@ -238,8 +243,12 @@ namespace ZombieWaves.Weapons
             kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-kickRecovery * dt));
             float kickScale = Mathf.Lerp(1f, 0.5f, aim);
 
-            // reload dip and swap
-            float reload = weapons.IsReloading ? Mathf.Sin(weapons.ReloadProgress * Mathf.PI) : 0f;
+            // reload: the gun is turned and lowered so the hands' work is in view (per gun, GunAnimator);
+            // a gun without a hand-animated reload just dips
+            bool handReload = GunParts != null && GunParts.Style != ReloadStyle.None;
+            float reload = !handReload && weapons.IsReloading ? Mathf.Sin(weapons.ReloadProgress * Mathf.PI) : 0f;
+            Vector3 reloadPos = handReload ? GunParts.ReloadViewOffset : new Vector3(0f, -0.12f, 0f) * reload;
+            Vector3 reloadRot = handReload ? GunParts.ReloadViewEuler : new Vector3(25f, 0f, 10f) * reload;
             float swap = weapons.IsSwitching ? 1f - weapons.SwitchProgress : 0f;
 
             Vector3 pos = Vector3.Lerp(def.hipOffset, def.adsOffset, aim)
@@ -247,13 +256,13 @@ namespace ZombieWaves.Weapons
                           + new Vector3(sway.x, sway.y, 0f)
                           + new Vector3(0f, 0f, -kickBack * kick * kickScale)
                           + new Vector3(-0.04f, -0.05f, -0.03f) * sprintBlend
-                          + new Vector3(0f, -0.12f, 0f) * reload
+                          + reloadPos
                           + new Vector3(0f, -0.3f, 0f) * swap
                           + new Vector3(0.06f, -0.3f, -0.06f) * knifeLower
                           + new Vector3(0.05f, -0.45f, -0.08f) * rl;
-            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + 25f * reload + 12f * sprintBlend + 30f * swap + 40f * knifeLower + 50f * rl,
-                                              -25f * sprintBlend + sway.x * 200f,
-                                              sway.x * 150f + 10f * reload + 8f * sprintBlend - 15f * knifeLower);
+            Quaternion rot = Quaternion.Euler(-kickPitch * kick * kickScale + reloadRot.x + 12f * sprintBlend + 30f * swap + 40f * knifeLower + 50f * rl,
+                                              -25f * sprintBlend + sway.x * 200f + reloadRot.y,
+                                              sway.x * 150f + reloadRot.z + 8f * sprintBlend - 15f * knifeLower);
 
             float follow = 1f - Mathf.Exp(-25f * dt);
             model.localPosition = Vector3.Lerp(model.localPosition, pos, follow);

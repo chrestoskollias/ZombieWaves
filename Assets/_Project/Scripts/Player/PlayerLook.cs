@@ -24,6 +24,15 @@ namespace ZombieWaves.Player
 
         public float Pitch => pitch;
         public Camera Camera => playerCamera;
+        public Transform CameraPivot => cameraPivot;
+        /// <summary>Extra downward turn of the view only (degrees), e.g. looking down at your hands while reloading a mounted gun.</summary>
+        public float ViewTilt { get; set; }
+
+        // a mounted gun limits how far you can turn
+        private bool viewLimited;
+        private float yawCentre, yawRange, limitMinPitch, limitMaxPitch;
+        public float MinPitch => viewLimited ? limitMinPitch : minPitch;
+        public float MaxPitch => viewLimited ? limitMaxPitch : maxPitch;
         public float BaseFieldOfView => baseFieldOfView;
 
         private void Awake()
@@ -37,11 +46,12 @@ namespace ZombieWaves.Player
         {
             Vector2 d = input.LookDelta * sensitivityScale;
             transform.Rotate(0f, d.x, 0f, Space.Self);
-            pitch = Mathf.Clamp(pitch - d.y, minPitch, maxPitch);
+            pitch = Mathf.Clamp(pitch - d.y, MinPitch, MaxPitch);
+            ClampYaw();
 
             recoilOffset = Vector2.Lerp(recoilOffset, Vector2.zero, 1f - Mathf.Exp(-recoilRecoverySpeed * dt));
             if (cameraPivot != null)
-                cameraPivot.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoilOffset.y, minPitch, maxPitch), recoilOffset.x, 0f);
+                cameraPivot.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoilOffset.y, minPitch, maxPitch) + ViewTilt, recoilOffset.x, 0f);
 
             if (playerCamera != null)
                 playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFov, 1f - Mathf.Exp(-fovBlendSpeed * dt));
@@ -51,8 +61,31 @@ namespace ZombieWaves.Player
         public void AddRecoil(float upDegrees, float sideDegrees)
         {
             recoilOffset += new Vector2(sideDegrees, upDegrees);
-            pitch = Mathf.Clamp(pitch - upDegrees * 0.35f, minPitch, maxPitch);
+            pitch = Mathf.Clamp(pitch - upDegrees * 0.35f, MinPitch, MaxPitch);
             transform.Rotate(0f, sideDegrees * 0.35f, 0f, Space.Self);
+            ClampYaw();
+        }
+
+        /// <summary>
+        /// Keeps the view within yawRange degrees either side of centreYaw (world) and between the pitches
+        /// (positive = down). The view is brought inside the limits at once.
+        /// </summary>
+        public void LimitView(float centreYaw, float range, float minPitchLimit, float maxPitchLimit)
+        {
+            viewLimited = true;
+            yawCentre = centreYaw; yawRange = Mathf.Max(0f, range);
+            limitMinPitch = Mathf.Max(minPitch, minPitchLimit); limitMaxPitch = Mathf.Min(maxPitch, maxPitchLimit);
+            pitch = Mathf.Clamp(pitch, MinPitch, MaxPitch);
+            ClampYaw();
+        }
+
+        public void ClearViewLimits() => viewLimited = false;
+
+        private void ClampYaw()
+        {
+            if (!viewLimited) return;
+            float d = Mathf.DeltaAngle(yawCentre, transform.eulerAngles.y);
+            if (Mathf.Abs(d) > yawRange) transform.rotation = Quaternion.Euler(0f, yawCentre + Mathf.Clamp(d, -yawRange, yawRange), 0f);
         }
 
         public void SetFieldOfView(float fov, float blendSpeed)
@@ -66,7 +99,8 @@ namespace ZombieWaves.Player
         public void SetLookRotation(float yaw, float newPitch)
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+            pitch = Mathf.Clamp(newPitch, MinPitch, MaxPitch);
+            ClampYaw();
         }
     }
 }

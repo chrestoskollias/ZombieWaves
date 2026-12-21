@@ -141,9 +141,10 @@ namespace ZombieWaves.EditorTools
 
         private IEnumerator UpgradedGuns()
         {
-            var all = AssetDatabase.FindAssets("t:WeaponDefinition").Select(g => AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(g))).ToList();
+            // hand-held guns only: the mounted M2 (ScriptableObjects/MountedGuns) never goes through the Forge
+            var all = AssetDatabase.FindAssets("t:WeaponDefinition", new[] { "Assets/_Project/ScriptableObjects/Weapons" }).Select(g => AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(g))).ToList();
             var bases = all.Where(d => !d.IsUpgraded).ToList();
-            Check("Eight normal guns, each with an upgraded version", bases.Count == 8 && bases.All(d => d.upgradedVersion != null && d.upgradedVersion.baseVersion == d && d.CanBeUpgraded),
+            Check("Nine normal guns (RPG-7 included), each with an upgraded version", bases.Count == 9 && bases.All(d => d.upgradedVersion != null && d.upgradedVersion.baseVersion == d && d.CanBeUpgraded),
                   string.Join(", ", bases.Select(d => d.displayName + "->" + (d.upgradedVersion ? d.upgradedVersion.displayName : "none"))));
             Check("Upgraded guns: new name, double damage (Arc 1.5x), 1.5x magazine, 2x reserve",
                   bases.All(d => { var u = d.upgradedVersion; return u != null && u.displayName != d.displayName

@@ -182,6 +182,7 @@ namespace ZombieWaves.PowerUps
                         var throwables = ph.GetComponent<ThrowableInventory>(); // grenades too, COD style
                         if (throwables != null) throwables.RefillAll();
                     }
+                    foreach (var gun in MountedGun.All) if (gun != null) gun.Ammo.RefillAll(); // the .50 cal's belts too
                     break;
                 case PowerUpType.DoublePoints:
                     doublePointsUntil = Time.time + EffectDuration;

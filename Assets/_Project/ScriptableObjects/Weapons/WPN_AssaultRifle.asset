@@ -47,10 +47,16 @@ MonoBehaviour:
   chainTargets: 4
   chainRadius: 6
   chainDamageFalloff: 0.7
+  projectilePrefab: {fileID: 0}
+  projectileSpeed: 75
+  blastRadius: 6
+  blastInnerRadius: 2.5
+  blastSelfRadius: 4.5
+  blastSelfDamage: 80
   upgradedVersion: {fileID: 11400000, guid: 60be978aa6732a94da6348cf88ede635, type: 2}
   baseVersion: {fileID: 0}
   viewmodelPrefab: {fileID: 6384082956590829722, guid: 98241cc4d46f3ee45bad43f83a98ee6f, type: 3}
-  hipOffset: {x: 0.12, y: -0.18246481, z: 0.168708}
+  hipOffset: {x: 0.09, y: -0.18246481, z: 0.168708}
   adsOffset: {x: 0, y: -0.1074648, z: 0.133708}
   tracerColor: {r: 1, g: 0.85, b: 0.5, a: 1}
   fireSound: {fileID: 0}

@@ -26,6 +26,12 @@ namespace ZombieWaves.Player
         public PlayerInputFrame LastInput { get; private set; }
 
         /// <summary>
+        /// Set while the player mans a mounted gun: the gun places the player and the view, there is no walking,
+        /// and only the systems marked IRunsWhileMounted (the gun rules, the Interact button) keep running.
+        /// </summary>
+        public IPlayerMount Mount { get; set; }
+
+        /// <summary>
         /// When set, this input is used instead of the local keyboard/mouse/gamepad.
         /// Used by automated editor tests now, and by remote (networked) players later.
         /// </summary>
@@ -64,6 +70,15 @@ namespace ZombieWaves.Player
             if (health != null && health.IsDead) return;
 
             look.Tick(input, LookSensitivityScale, dt);
+            if (Mount != null)
+            {
+                Mount.TickMounted(this, input, dt);
+                if (Mount != null) // still on the gun (being knocked down lets go of it)
+                {
+                    foreach (var t in tickables) if (t is IRunsWhileMounted) t.Tick(this, input, dt);
+                    return;
+                }
+            }
             motor.Tick(input, dt);
             foreach (var t in tickables) t.Tick(this, input, dt);
         }
@@ -80,6 +95,15 @@ namespace ZombieWaves.Player
             Cursor.visible = !locked;
         }
     }
+
+    /// <summary>A mounted gun the player is manning. Called each frame after the look has turned, before the gun rules.</summary>
+    public interface IPlayerMount
+    {
+        void TickMounted(PlayerController player, in PlayerInputFrame input, float dt);
+    }
+
+    /// <summary>Marks the systems that keep running while the player mans a mounted gun.</summary>
+    public interface IRunsWhileMounted { }
 
     /// <summary>Systems that the PlayerController updates each frame with the input frame.</summary>
     public interface IPlayerTickable

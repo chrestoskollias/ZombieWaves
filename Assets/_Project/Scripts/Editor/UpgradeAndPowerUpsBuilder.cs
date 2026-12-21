@@ -49,6 +49,7 @@ namespace ZombieWaves.EditorTools
             ("WPN_ArcCaster", "Storm Caster"),
             ("WPN_AK74", "Red Fury"),
             ("WPN_M107", "Thunderclap"),
+            ("WPN_RPG7", "Hellbringer"),
         };
 
         [MenuItem("ZombieWaves/Setup/Build Upgrade Forge And Power-Ups")]
@@ -108,6 +109,7 @@ namespace ZombieWaves.EditorTools
                 up.weaponId = baseDef.weaponId + "_upgraded";
                 up.displayName = upName;
                 up.damage = baseDef.damage * (baseDef.special == SpecialEffect.ChainLightning ? 1.5f : 2f);
+                if (baseDef.special == SpecialEffect.Rocket) up.blastRadius = baseDef.blastRadius * 1.25f; // a bigger warhead
                 up.magazineSize = Mathf.CeilToInt(baseDef.magazineSize * 1.5f);
                 up.maxReserveAmmo = baseDef.maxReserveAmmo * 2;
                 up.roundsPerMinute = baseDef.roundsPerMinute * 1.1f;

@@ -33,13 +33,22 @@ namespace ZombieWaves.Weapons
         {
             Vector3 center = point + Vector3.up * 0.15f; // the grenade lies on the floor: measure from just above it
             float scale = ThrowablesConfig.RoundScale(CurrentRound());
-            float full = cfg.fragDamage * scale;
+            Blast(center, cfg.fragRadius, cfg.fragInnerRadius, cfg.fragDamage * scale, cfg.fragSelfRadius, cfg.fragSelfDamage, thrower, ThrowablesConfig.FragWeaponId);
+            ThrowableFX.Explosion(point, cfg);
+        }
+
+        /// <summary>
+        /// An explosion's damage (frag grenade, rocket): full damage inside the inner radius, down to a fifth at the edge,
+        /// walls block it; bodies lying around get thrown; the one who set it off is hurt if too close; nearby players' views shake.
+        /// </summary>
+        public static void Blast(Vector3 center, float radius, float innerRadius, float full, float selfRadius, float selfDamage, GameObject thrower, string weaponId)
+        {
             var weapons = thrower != null ? thrower.GetComponent<WeaponController>() : null;
 
             // Loose bodies already lying around get thrown by the blast too (collected before anything dies,
             // so a zombie this grenade kills isn't pushed twice: its ragdoll takes the killing blow itself).
             var loose = new HashSet<Rigidbody>();
-            int n = Physics.OverlapSphereNonAlloc(center, cfg.fragRadius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var rb = Buffer[i].attachedRigidbody;
@@ -47,13 +56,13 @@ namespace ZombieWaves.Weapons
             }
 
             LastBlastHits = 0; LastBlastKills = 0;
-            foreach (var target in TargetsInRange(center, cfg.fragRadius))
+            foreach (var target in TargetsInRange(center, radius))
             {
                 float d = target.distance;
-                float k = d <= cfg.fragInnerRadius ? 1f : Mathf.Lerp(1f, 0.2f, (d - cfg.fragInnerRadius) / Mathf.Max(0.01f, cfg.fragRadius - cfg.fragInnerRadius));
+                float k = d <= innerRadius ? 1f : Mathf.Lerp(1f, 0.2f, (d - innerRadius) / Mathf.Max(0.01f, radius - innerRadius));
                 Vector3 dir = (target.point - center); dir.y = Mathf.Max(dir.y, 0f);
                 dir = (dir.normalized + Vector3.up * 0.6f).normalized; // blasts lift bodies off the ground
-                var info = new DamageInfo(full * k, target.point, dir, thrower, ThrowablesConfig.FragWeaponId) { HitPart = target.hitbox };
+                var info = new DamageInfo(full * k, target.point, dir, thrower, weaponId) { HitPart = target.hitbox };
                 target.health.TakeDamage(info);
                 LastBlastHits++;
                 if (target.health.IsDead) LastBlastKills++;
@@ -66,19 +75,18 @@ namespace ZombieWaves.Weapons
             {
                 Vector3 chest = self.transform.position + Vector3.up * 0.9f;
                 float d = Vector3.Distance(center, chest);
-                if (d < cfg.fragSelfRadius && Clear(center, chest))
+                if (d < selfRadius && Clear(center, chest))
                 {
-                    float dmg = cfg.fragSelfDamage * (1f - d / cfg.fragSelfRadius);
-                    self.Health.TakeDamage(new DamageInfo(dmg, chest, (chest - center).normalized, thrower, ThrowablesConfig.FragWeaponId));
+                    float dmg = selfDamage * (1f - d / selfRadius);
+                    self.Health.TakeDamage(new DamageInfo(dmg, chest, (chest - center).normalized, thrower, weaponId));
                 }
             }
 
             foreach (var rb in loose)
                 if (rb != null && !rb.isKinematic)
-                    rb.AddExplosionForce(6f * rb.mass, center, cfg.fragRadius, 0.8f, ForceMode.Impulse);
+                    rb.AddExplosionForce(6f * rb.mass, center, radius, 0.8f, ForceMode.Impulse);
 
             ShakePlayers(center, 16f, 3.2f);
-            ThrowableFX.Explosion(point, cfg);
         }
 
         // ================================================================== molotov

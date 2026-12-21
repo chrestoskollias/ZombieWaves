@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace ZombieWaves.Weapons
 {
-    public enum WeaponClass { Pistol, SMG, Shotgun, AssaultRifle, LMG, Special, Sniper }
+    public enum WeaponClass { Pistol, SMG, Shotgun, AssaultRifle, LMG, Special, Sniper, Launcher }
     public enum FireMode { SemiAuto, FullAuto, Burst }
-    public enum SpecialEffect { None, ChainLightning }
+    public enum SpecialEffect { None, ChainLightning, Rocket }
 
     /// <summary>
     /// All the numbers that make one gun feel the way it does.
@@ -73,6 +73,18 @@ namespace ZombieWaves.Weapons
         public int chainTargets = 4;
         public float chainRadius = 6f;
         [Range(0f, 1f)] public float chainDamageFalloff = 0.7f;
+
+        [Header("Rocket (special = Rocket)")]
+        [Tooltip("What flies out of the tube: needs a RocketProjectile (built by the RPG-7 builder).")]
+        public GameObject projectilePrefab;
+        [Tooltip("Metres per second.")]
+        public float projectileSpeed = 75f;
+        [Tooltip("Full damage inside the inner radius, falling to a fifth at the edge. damage is the blast damage, scaled up with the round like a frag.")]
+        public float blastRadius = 6f;
+        public float blastInnerRadius = 2.5f;
+        [Tooltip("Your own rocket hurts you this close (never your teammates).")]
+        public float blastSelfRadius = 4.5f;
+        public float blastSelfDamage = 80f;
 
         [Header("Upgrade")]
         [Tooltip("What the Upgrade Forge turns this gun into (empty = it can't be upgraded).")]

@@ -236,7 +236,13 @@ namespace ZombieWaves.EditorTools
         private IEnumerator WorkingParts(WeaponDefinition def, string n)
         {
             var parts = viewmodel.GunParts;
-            if (def.weaponClass == WeaponClass.Special) { Check($"{n}: wonder weapon has no moving parts", parts == null, parts == null ? "none" : "has some"); yield break; }
+            if (def.weaponClass == WeaponClass.Special)
+            {
+                // no bolt or magazine to work, but the hands still hold it where the parts say
+                Check($"{n}: wonder weapon: both hands hold it, no bolt or magazine", parts != null && parts.Bound && parts.Bolt == null && parts.Magazine == null,
+                      parts == null ? "no parts" : $"bound {parts.Bound}, bolt {parts.Bolt != null}, mag {parts.Magazine != null}");
+                yield break;
+            }
             Check($"{n}: gun has working parts, hooked up to the trigger", parts != null && parts.Bound, parts == null ? "none" : $"bound {parts.Bound}");
             if (parts == null) yield break;
             var model = FindModel();
@@ -301,7 +307,30 @@ namespace ZombieWaves.EditorTools
                   $"{Vector3.Distance(parts.Magazine.localPosition, magRest) * 1000f:F1} mm, ammo {w.AmmoInMagazine}");
             if (parts.FeedCover != null) Check($"{n}: the feed cover opened for the new belt and closed again", parts.FeedCoverOpen < 0.01f, $"{parts.FeedCoverOpen:F2}");
             if (parts.LocksWhenEmpty) Check($"{n}: the slide goes forward again at the end of the reload", parts.BoltBack < 0.01f, $"{parts.BoltBack:F2}");
-            else Check($"{n}: the bolt is charged at the end of the reload", charged > 0.5f, $"{charged:F2}");
+            else
+            {
+                // one round still chambered: a tactical reload, the bolt isn't touched
+                Check($"{n}: tactical reload (round chambered): the bolt isn't racked", charged < 0.05f, $"{charged:F2}");
+                // run dry: now the reload ends by racking the bolt (or slapping the bolt catch)
+                yield return Wait(0.3f);
+                w.AmmoInMagazine = 0;
+                pulseReload = true;
+                yield return null;
+                yield return null;
+                bool chargesNow = parts.ChargesThisReload;
+                charged = 0f;
+                end = Time.time + weapons.ReloadDuration + 0.3f;
+                while (Time.time < end)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (weapons.IsReloading && weapons.ReloadProgress > 0.6f) charged = Mathf.Max(charged, parts.BoltBack);
+                }
+                if (parts.ChargePulls > 0)
+                    Check($"{n}: empty reload ends with the bolt racked", chargesNow && charged > 0.5f, $"charges {chargesNow}, {charged:F2}");
+                else
+                    Check($"{n}: empty reload ends with the bolt catch pressed (bolt-release gun)", chargesNow && w.AmmoInMagazine == w.Definition.magazineSize, $"charges {chargesNow}");
+                Check($"{n}: bolt forward after the empty reload", parts.BoltBack < 0.01f && w.AmmoInMagazine == w.Definition.magazineSize, $"{parts.BoltBack:F2}, ammo {w.AmmoInMagazine}");
+            }
         }
 
         private IEnumerator ThirdPerson()

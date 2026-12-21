@@ -572,6 +572,7 @@ MonoBehaviour:
   magazine: {fileID: 676560012817308818}
   trigger: {fileID: 7751234059247784716}
   feedCover: {fileID: 0}
+  shell: {fileID: 0}
   boltTravel: 0.03
   cyclesOnShot: 1
   cycleDelay: 0
@@ -579,8 +580,42 @@ MonoBehaviour:
   locksWhenEmpty: 1
   magazineDirection: {x: 0, y: -0.93556654, z: 0.35315052}
   magazineDrop: 0.17
+  hideMagazineWhenEmpty: 0
   triggerTravel: 0.003
   feedCoverAngle: -65
+  reloadStyle: 1
+  rightGrip:
+    position: {x: 0.020999998, y: -0.046135098, z: -0.041773684}
+    rotation: {x: -0.15377226, y: -0.012791286, z: 0.7176962, w: 0.67904544}
+  rightShape: 1
+  leftSupport:
+    position: {x: -0.024000002, y: -0.0581351, z: -0.025773682}
+    rotation: {x: 0.065151535, y: 0.27185908, z: -0.6527577, w: 0.70409894}
+  leftShape: 2
+  magazineHand:
+    position: {x: -0.0000000037252903, y: -0.098690696, z: -0.041454762}
+    rotation: {x: 0, y: 0.07437623, z: 0, w: 0.9972303}
+  pouch: {x: -0.16, y: -0.42, z: 0.02}
+  pouchTilt: {x: 0, y: 0, z: 30}
+  boltHand:
+    position: {x: 0.0000000027939677, y: 0.07103299, z: -0.054967105}
+    rotation: {x: 0.70366555, y: -0.06967662, z: 0.7036655, w: 0.06967662}
+  chargeHand: 0
+  chargePulls: 1
+  coverHand:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+  shellAtPort:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+  shellHand:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+  shellPush: 0.07
+  reloadOffset: {x: -0.07095546, y: 0.056351557, z: 0.14295635}
+  reloadEuler: {x: -5, y: -15, z: -25}
+  presentOffset: {x: -0.03, y: -0.06, z: 0.02}
+  presentEuler: {x: 5, y: 15, z: 35}
 --- !u!1 &7416655759324033870
 GameObject:
   m_ObjectHideFlags: 0
