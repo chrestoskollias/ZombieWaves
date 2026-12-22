@@ -219,9 +219,9 @@ MonoBehaviour:
     rotation: {x: -0.15377226, y: -0.012791286, z: 0.7176962, w: 0.67904544}
   rightShape: 1
   leftSupport:
-    position: {x: -0.01, y: 0.03774097, z: 0.19}
-    rotation: {x: -0.24778984, y: 0.4887226, z: 0.03608034, w: 0.8357324}
-  leftShape: 2
+    position: {x: -0.008, y: 0.033978026, z: 0.16999999}
+    rotation: {x: -0.06329423, y: 0.48569828, z: -0.031156546, w: 0.8712751}
+  leftShape: 6
   magazineHand:
     position: {x: -0.013980253, y: -0.056013253, z: 0.07611863}
     rotation: {x: 0.052591942, y: 0.052591942, z: -0.70514834, w: 0.7051483}
@@ -242,8 +242,9 @@ MonoBehaviour:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0, w: 1}
   shellPush: 0.07
-  reloadOffset: {x: -0.07467291, y: 0.07711981, z: 0.18436277}
-  reloadEuler: {x: -15, y: -20, z: -30}
+  reloadOffset: {x: -0.0596028, y: 0.020210609, z: 0.1704328}
+  reloadEuler: {x: 0, y: -20, z: -30}
+  reloadLateOffset: {x: 0.04, y: -0.04, z: 0}
   presentOffset: {x: -0.03, y: -0.06, z: 0.02}
   presentEuler: {x: 5, y: 15, z: 35}
 --- !u!1 &2779252064313148970

@@ -51,8 +51,15 @@ namespace ZombieWaves.EditorTools
             public bool magInGrip;             // the magazine goes up the grip: the left palm takes it by its base
             public float supportZ = 0.2f;      // left hand under the gun this far ahead of the trigger (root space)
             public float shellPortZ = 0.05f;   // shotgun loading port, ahead of the trigger
-            public Vector3 reloadEuler = new Vector3(-15f, -20f, -30f);
-            public Vector3 reloadView;         // where the reloaded part goes in view (camera space); zero: by style
+            // reload pose: the gun is canted over (roll) and turned in (yaw) with the muzzle level, so the support hand
+            // on the fore-end doesn't rise into the middle of the view
+            public Vector3 reloadEuler = new Vector3(0f, -20f, -30f);
+            // where the reloaded part goes in view (camera space); zero: by style. Each gun's is set so that no part of
+            // either hand comes within a fifth of the screen height of the crosshair at any point of its reloads
+            public Vector3 reloadView;
+            // how much further the gun drops once the magazine is in, while the left hand works the bolt / charging
+            // handle and goes back to the fore-end (camera space): the magazine change itself stays well in view
+            public Vector3 reloadLate;
             public Vector3 magDir;             // which way the magazine comes out (pack space); zero: down along it
             public bool hideMagWhenEmpty;      // the RPG's rocket is gone once fired
             public float gripX = float.NaN;    // pack x of the grips and the underside when the sights are off to one side (RPG-7)
@@ -68,32 +75,35 @@ namespace ZombieWaves.EditorTools
                        bolt = "M1911/Slide", magazine = "M1911/Magazin", trigger = "M1911/Trigger",
                        locksEmpty = true, boltTravel = 0.03f, cycleTime = 0.08f, magDrop = 0.17f,
                        pistolHold = true, magInGrip = true,
-                       reloadEuler = new Vector3(-5f, -15f, -25f) },
+                       reloadEuler = new Vector3(-5f, -15f, -25f), reloadView = new Vector3(0.06f, -0.23f, 0.4f) },
             new Spec { prefab = "VM_Uzi", pack = "Uzi", kind = SightKind.Notch,
                        frontY = 0.062f, frontZ = -0.133f, rearY = 0.062f, rearZ = 0.12f, rearHalf = 0.0015f,
                        eyeRelief = 0.2f, gripDown = 0.05f, gripBack = 0.03f,
                        bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.2f,
-                       magInGrip = true, supportZ = 0.1f },
+                       magInGrip = true, supportZ = 0.1f, reloadView = new Vector3(0.08f, -0.23f, 0.4f), reloadLate = new Vector3(0.02f, -0.02f, 0f) },
             new Spec { prefab = "VM_Benelli", pack = "Bennelli_M4", kind = SightKind.Peep,
                        frontY = 0.029f, frontZ = -0.43f, rearY = 0.0295f, rearZ = 0.12f, rearHalf = 0.0025f,
                        bolt = "Pump", boltTravel = 0.085f, cycleDelay = 0.12f, cycleTime = 0.42f,
                        reload = ReloadStyle.Shells, supportZ = 0.27f, shellPortZ = 0.06f,
-                       reloadEuler = new Vector3(-10f, -15f, -65f) },
+                       reloadEuler = new Vector3(5f, -15f, -65f), reloadView = new Vector3(0.063f, -0.15f, 0.42f) },
             new Spec { prefab = "VM_M4", pack = "M4_8", kind = SightKind.Peep,
                        frontY = 0.098f, frontZ = -0.205f, rearY = 0.110f, rearZ = 0.112f, rearHalf = 0.0012f,
-                       bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Mag", magDrop = 0.22f },
+                       bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Mag", magDrop = 0.22f,
+                       reloadLate = new Vector3(0.04f, -0.04f, 0f) },
             new Spec { prefab = "VM_M249", pack = "M249", kind = SightKind.Peep,
                        frontY = 0.106f, frontZ = -0.24f, rearY = 0.1075f, rearZ = 0.19f, rearHalf = 0.0015f, boreX = 0.0207f,
                        bolt = "Bolt", cycles = false, boltTravel = 0.06f, magazine = "Magazin", magDrop = 0.2f, feedCover = "Slide",
                        reload = ReloadStyle.BoxAndCover, supportZ = 0.24f,
-                       reloadEuler = new Vector3(-8f, -18f, -12f) },
+                       reloadEuler = new Vector3(-8f, -18f, -12f), reloadView = new Vector3(0.09f, -0.2f, 0.38f) },
             new Spec { prefab = "VM_AK74", pack = "AK74", kind = SightKind.Notch,
                        frontY = 0.043f, frontZ = -0.412f, rearY = 0.043f, rearZ = -0.10f, rearHalf = 0.0012f,
-                       bolt = "Bolt", boltTravel = 0.07f, cycleTime = 0.075f, magazine = "Mag", magDrop = 0.22f },
+                       bolt = "Bolt", boltTravel = 0.07f, cycleTime = 0.075f, magazine = "Mag", magDrop = 0.22f,
+                       reloadLate = new Vector3(0.01f, -0.015f, 0f) },
             new Spec { prefab = "VM_M107", pack = "M107", kind = SightKind.Scope,
                        frontY = 0.0995f, frontZ = -0.196f, rearY = 0.0995f, rearZ = 0.096f, rearHalf = 0.019f,
                        eyeRelief = 0.09f, scope = "TAN_LR_Scope_01", scopePos = new Vector3(0f, 0.0995f, -0.05f),
-                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.22f, supportZ = 0.3f },
+                       bolt = "Bolt", cycles = false, boltTravel = 0.05f, magazine = "Magazin", magDrop = 0.22f, supportZ = 0.3f,
+                       reloadLate = new Vector3(0.03f, -0.03f, 0f) },
             // RPG-7: the sights sit on the left of the tube, so the tube is built off to the right of the line of sight
             // (the cheek rests against it); the rocket goes in at the muzzle
             // (a notched leaf behind a hooded post); the trigger grip is the front one and the left hand holds the rear grip
@@ -101,8 +111,9 @@ namespace ZombieWaves.EditorTools
                        frontY = 0.084f, frontZ = -0.319f, rearY = 0.087f, rearZ = 0.018f, rearHalf = 0.003f, eyeRelief = 0.25f,
                        magazine = "Rocket", cycles = false, magDir = Vector3.back, hideMagWhenEmpty = true,
                        reload = ReloadStyle.Rocket, rearGrip = new Vector2(-0.085f, 0.072f), tubeSteady = new Vector3(0f, -0.29f, 0.03f), magDrop = 0.2f,
-                       // stood upright in front of you, leaning back and to the left, muzzle just above the bottom of the view
-                       reloadEuler = new Vector3(-100f, 30f, 0f), reloadView = new Vector3(-0.03f, -0.13f, 0.33f) },
+                       // stood upright in front of you, leaning back and to the left, muzzle just above the bottom of the view,
+                       // left of the middle so the rocket going in stays clear of the crosshair
+                       reloadEuler = new Vector3(-100f, 30f, 0f), reloadView = new Vector3(-0.1f, -0.13f, 0.33f) },
         };
 
         /// <summary>What the builder worked out for one gun (root space: +Z forward, origin at the trigger).</summary>
@@ -116,10 +127,11 @@ namespace ZombieWaves.EditorTools
             public Vector3 AdsOffset => new Vector3(0f, -sightY, eyeRelief - rearZ);
             // hip: lower than aiming and to the right, the stock off the cheek, with both hands in view
             // (no further out than 30 cm: short guns with a long eye relief would otherwise float away from the hands)
-            public Vector3 HipOffset(float right = 0.12f, float maxZ = 0.24f) => new Vector3(right, -sightY - 0.075f, Mathf.Min(maxZ, eyeRelief - rearZ + 0.035f));
+            // the gun sits in the lower right of the view, so neither it nor the hands cover the crosshair
+            public Vector3 HipOffset(float right = 0.14f, float maxZ = 0.24f, float drop = 0.105f) => new Vector3(right, -sightY - drop, Mathf.Min(maxZ, eyeRelief - rearZ + 0.035f));
             /// <summary>Hip pose by class: a pistol is held out further, at arm's length.</summary>
             public Vector3 HipFor(bool pistol) => shouldered ? AdsOffset + new Vector3(0.1f, -0.07f, -0.05f)
-                                                : pistol ? HipOffset(0.1f, 0.3f) : HipOffset(0.09f, 0.24f);
+                                                : pistol ? HipOffset(0.1f, 0.3f, 0.095f) : HipOffset(0.12f, 0.24f, 0.1f);
         }
 
         public static readonly Dictionary<string, Result> Results = new Dictionary<string, Result>();
@@ -335,10 +347,11 @@ namespace ZombieWaves.EditorTools
                 var shoulder = new Vector3(-0.177f, -0.2f, -0.12f);
                 while (supportZ > minZ && Vector3.Distance(shoulder, hip + new Vector3(0f, -0.03f, supportZ)) > 0.55f) supportZ -= 0.01f;
                 float bottom = SurfaceBelow(pack, new Vector3(0f, 0f, supportZ));
-                // palm cradling the underside from the left, thumb along the left side, fingers up the right side
-                SetPose(so, "leftSupport", Palm(new Vector3(-0.01f, bottom - 0.003f, supportZ), new Vector3(0.8f, 0.45f, 0.4f), new Vector3(0.35f, 1f, 0f)));
+                // palm cradling the underside from the left, thumb along the left side, fingers round the right side:
+                // the fingers point mostly across and forward so the tips end at the top edge of the right side, not over the top
+                SetPose(so, "leftSupport", Palm(new Vector3(-0.008f, bottom - 0.006f, supportZ), new Vector3(0.85f, 0.08f, 0.52f), new Vector3(0.22f, 1f, 0f)));
                 if (supportZ < s.supportZ - 0.001f) Debug.Log($"[LowPolyWeaponsBuilder] {s.prefab}: support hand brought back to z {supportZ:F2} to stay in reach");
-                so.FindProperty("leftShape").enumValueIndex = (int)HandShape.Wrap;
+                so.FindProperty("leftShape").enumValueIndex = (int)HandShape.Cradle;
             }
 
             if (magT != null)
@@ -399,13 +412,20 @@ namespace ZombieWaves.EditorTools
             // the middle of the view, where the hands' work can be seen
             // a pistol is worked lower down, so the arm racking the slide passes under the line of sight
             // a gun with the magazine in the grip, and the M249's high feed cover, are worked lower and further out
+            // (always below and right of the crosshair: the hands work in the lower right quarter, never over the aim point)
             Vector3 view = s.reloadView != Vector3.zero ? s.reloadView
-                         : s.magInGrip ? new Vector3(0f, -0.17f, 0.4f)
-                         : s.reload == ReloadStyle.BoxAndCover ? new Vector3(0.02f, -0.11f, 0.46f)
-                         : new Vector3(0.02f, -0.04f, 0.42f);
+                         : s.magInGrip ? new Vector3(0.05f, -0.2f, 0.4f)
+                         : s.reload == ReloadStyle.BoxAndCover ? new Vector3(0.07f, -0.17f, 0.46f)
+                         : new Vector3(0.06f, -0.14f, 0.42f);
             Vector3 reloadOffset = view - (hip + Quaternion.Euler(s.reloadEuler) * focus);
             so.FindProperty("reloadOffset").vector3Value = reloadOffset;
             so.FindProperty("reloadEuler").vector3Value = s.reloadEuler;
+            so.FindProperty("reloadLateOffset").vector3Value = s.reloadLate;
+            // the gun is tipped toward the left hand while it works a feed cover or charging handle; the M249's cover is
+            // high on the gun, so it is tipped less and dropped lower, keeping the hand on it clear of the crosshair
+            bool highCover = s.reload == ReloadStyle.BoxAndCover;
+            so.FindProperty("presentOffset").vector3Value = highCover ? new Vector3(0.01f, -0.12f, -0.02f) : new Vector3(-0.03f, -0.06f, 0.02f);
+            so.FindProperty("presentEuler").vector3Value = highCover ? new Vector3(5f, 10f, 15f) : new Vector3(5f, 15f, 35f);
             // the launcher is turned right round while loading: put the rocket bag at the left hip in camera terms
             // (the pouch is in gun space), below the view
             if (s.reload == ReloadStyle.Rocket)

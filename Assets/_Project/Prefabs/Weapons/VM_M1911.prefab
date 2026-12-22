@@ -612,8 +612,9 @@ MonoBehaviour:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0, w: 1}
   shellPush: 0.07
-  reloadOffset: {x: -0.07095546, y: 0.056351557, z: 0.14295635}
+  reloadOffset: {x: -0.010955464, y: 0.016351536, z: 0.14295635}
   reloadEuler: {x: -5, y: -15, z: -25}
+  reloadLateOffset: {x: 0, y: 0, z: 0}
   presentOffset: {x: -0.03, y: -0.06, z: 0.02}
   presentEuler: {x: 5, y: 15, z: 35}
 --- !u!1 &7416655759324033870

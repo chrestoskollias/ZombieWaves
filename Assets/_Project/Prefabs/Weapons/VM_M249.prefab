@@ -470,9 +470,9 @@ MonoBehaviour:
     rotation: {x: -0.15377226, y: -0.012791286, z: 0.7176962, w: 0.67904544}
   rightShape: 1
   leftSupport:
-    position: {x: -0.01, y: 0.0001738281, z: 0.14999995}
-    rotation: {x: -0.24778984, y: 0.4887226, z: 0.03608034, w: 0.8357324}
-  leftShape: 2
+    position: {x: -0.008, y: -0.002826172, z: 0.12999994}
+    rotation: {x: -0.06329423, y: 0.48569828, z: -0.031156546, w: 0.8712751}
+  leftShape: 6
   magazineHand:
     position: {x: -0.06973259, y: -0.03104469, z: 0.06594015}
     rotation: {x: 0.052591942, y: 0.052591942, z: -0.70514834, w: 0.7051483}
@@ -493,10 +493,11 @@ MonoBehaviour:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0, w: 1}
   shellPush: 0.07
-  reloadOffset: {x: -0.08401106, y: -0.014343061, z: 0.23514408}
+  reloadOffset: {x: -0.044011056, y: -0.07934306, z: 0.15514407}
   reloadEuler: {x: -8, y: -18, z: -12}
-  presentOffset: {x: -0.03, y: -0.06, z: 0.02}
-  presentEuler: {x: 5, y: 15, z: 35}
+  reloadLateOffset: {x: 0, y: 0, z: 0}
+  presentOffset: {x: 0.01, y: -0.12, z: -0.02}
+  presentEuler: {x: 5, y: 10, z: 15}
 --- !u!1 &3688798261541654639
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,6 +14,7 @@ namespace ZombieWaves.Weapons
         Hold,       // holding a magazine, shell or rocket: fingers and thumb closed on it
         Pinch,      // fingertips on a small part (charging handle, slide serrations)
         Flat,       // open hand (slapping a magazine home, pushing a cover shut)
+        Cradle,     // support hand under a handguard: fingers up its far side to the top edge, thumb lying along the near side
     }
 
     /// <summary>
@@ -208,11 +209,13 @@ namespace ZombieWaves.Weapons
         private static readonly Vector3 CurlHold = new Vector3(50f, 60f, 35f);
         private static readonly Vector3 CurlPinch = new Vector3(40f, 55f, 30f);
         private static readonly Vector3 CurlFlat = new Vector3(4f, 4f, 2f);
+        private static readonly Vector3 CurlCradle = new Vector3(34f, 40f, 22f); // a lighter wrap: the tips stop at the top edge, not over it
         private static readonly Vector3 CurlTrigger = new Vector3(22f, 38f, 18f);
         private static readonly Vector3 ThumbRelaxed = new Vector3(5f, 8f, 5f);
         private static readonly Vector3 ThumbWrap = new Vector3(25f, 22f, 20f);
         private static readonly Vector3 ThumbHold = new Vector3(30f, 25f, 20f);
         private static readonly Vector3 ThumbFlat = new Vector3(0f, 0f, 0f);
+        private static readonly Vector3 ThumbCradle = new Vector3(10f, 12f, 8f);
 
         private static Vector3 CurlFor(HandShape shape, Finger f)
         {
@@ -223,6 +226,7 @@ namespace ZombieWaves.Weapons
                 case HandShape.Hold: return f.thumb ? ThumbHold : CurlHold;
                 case HandShape.Pinch: return f.thumb ? ThumbHold : f.index ? CurlPinch : CurlPinch + new Vector3(15f, 15f, 10f);
                 case HandShape.Flat: return f.thumb ? ThumbFlat : CurlFlat;
+                case HandShape.Cradle: return f.thumb ? ThumbCradle : CurlCradle;
                 default: return f.thumb ? ThumbRelaxed : CurlRelaxed;
             }
         }

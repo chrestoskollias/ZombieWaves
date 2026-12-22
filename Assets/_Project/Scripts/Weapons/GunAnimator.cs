@@ -83,6 +83,8 @@ namespace ZombieWaves.Weapons
         [Header("Viewmodel pose while reloading (camera space)")]
         [SerializeField] private Vector3 reloadOffset = new Vector3(-0.03f, -0.04f, -0.02f);
         [SerializeField] private Vector3 reloadEuler = new Vector3(8f, 0f, 22f);
+        [Tooltip("Once the magazine is in, the left hand goes up to the bolt / charging handle and back to the fore-end: the gun drops this much further (camera space), so that hand stays clear of the crosshair.")]
+        [SerializeField] private Vector3 reloadLateOffset = Vector3.zero;
 
         private Vector3 boltRest, magRest, triggerRest;
         private Quaternion feedRest, magRestRot;
@@ -93,6 +95,7 @@ namespace ZombieWaves.Weapons
         private bool rested;
         private float reloadBlend;
         private float presentBlend;
+        private float lateBlend;
         [Tooltip("While the left hand works on top of the gun (cocking knob, feed cover) the gun is tipped down and toward it, so the arm stays low (camera space).")]
         [SerializeField] private Vector3 presentOffset = new Vector3(-0.03f, -0.06f, 0.02f);
         [SerializeField] private Vector3 presentEuler = new Vector3(5f, 15f, 35f);
@@ -146,7 +149,7 @@ namespace ZombieWaves.Weapons
         public Quaternion RightWorldRotation => Space.rotation * RightTarget.rotation;
 
         /// <summary>The viewmodel's extra offset and turn while reloading (camera space), eased in and out.</summary>
-        public Vector3 ReloadViewOffset => reloadOffset * Ease(reloadBlend) + presentOffset * Ease(presentBlend);
+        public Vector3 ReloadViewOffset => reloadOffset * Ease(reloadBlend) + reloadLateOffset * (Ease(lateBlend) * Ease(reloadBlend)) + presentOffset * Ease(presentBlend);
         public Vector3 ReloadViewEuler => reloadEuler * Ease(reloadBlend) + presentEuler * Ease(presentBlend);
 
         private void Awake() => CaptureRest();
@@ -189,7 +192,7 @@ namespace ZombieWaves.Weapons
         public void Rest()
         {
             CaptureRest();
-            reloadBlend = 0f; presentBlend = 0f;
+            reloadBlend = 0f; presentBlend = 0f; lateBlend = 0f;
             BoltBack = 0f; MagazineOut = 0f; FeedCoverOpen = 0f; TriggerPulled = 0f; HoldingPart = false;
             if (bolt != null) bolt.localPosition = boltRest;
             if (trigger != null) trigger.localPosition = triggerRest;
@@ -243,6 +246,10 @@ namespace ZombieWaves.Weapons
             }
 
             presentBlend = Mathf.MoveTowards(presentBlend, reloading && c.present ? 1f : 0f, dt / 0.18f);
+            // the late drop stays as it is while the gun comes back up after the reload (it is scaled by reloadBlend),
+            // so the gun rises in one smooth move
+            if (reloading) lateBlend = Mathf.MoveTowards(lateBlend, c.late ? 1f : 0f, dt / 0.2f);
+            else if (reloadBlend <= 0f) lateBlend = 0f;
             BoltBack = Mathf.Max(cycle, c.charge, locked ? 1f : 0f);
             MagazineOut = c.magOut;
             FeedCoverOpen = c.cover;
@@ -294,7 +301,7 @@ namespace ZombieWaves.Weapons
             public HandShape leftFrom, leftTo, rightFrom, rightTo;
             public float leftBlend, rightBlend;
             public float charge, magOut, cover;
-            public bool magSet, magVisible, holding, shellVisible, present;
+            public bool magSet, magVisible, holding, shellVisible, present, late;
             public Matrix4x4 magG, shellG;
         }
 
@@ -408,6 +415,7 @@ namespace ZombieWaves.Weapons
             bool slideHeld = locksWhenEmpty && chargeThisReload;
             if (slideHeld) c.charge = 1f; // the slide stays locked back while the magazine is changed
             if (p < swapEnd) { SwapMagazine(p, 0f, swapEnd, ref c, leftSupport, leftShape); return; }
+            c.late = true; // the magazine is in: the left hand now works higher on the gun
             Pose seated = magazineHand;
             if (chargeThisReload && bolt != null)
             {
