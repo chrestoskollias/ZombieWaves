@@ -125,6 +125,9 @@ namespace ZombieWaves.Player
             }
         }
 
+        /// <summary>True when this health belongs to a player: weapons never hurt teammates.</summary>
+        public static bool Is(Health h) => h != null && h.GetComponent<PlayerHealth>() != null;
+
         private float CurrentBleedOutTime() => Mathf.Max(1f, BleedOutTimeProvider != null ? BleedOutTimeProvider() : bleedOutTime);
 
         /// <summary>Called every frame by a teammate's revive: holds the bleed-out bar.</summary>

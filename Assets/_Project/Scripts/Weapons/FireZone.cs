@@ -25,7 +25,7 @@ namespace ZombieWaves.Weapons
         private bool cosmetic;
         private ParticleSystem flames, smoke;
         private Light glow;
-        private static readonly Collider[] Buffer = new Collider[128];
+        private static readonly Collider[] Buffer = new Collider[1024];
 
         public static FireZone Create(Vector3 floorPoint, ThrowablesConfig cfg, GameObject thrower, bool cosmetic = false)
         {

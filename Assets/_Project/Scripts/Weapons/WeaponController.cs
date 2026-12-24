@@ -136,8 +136,8 @@ namespace ZombieWaves.Weapons
         [System.NonSerialized] private WeaponInstance equippedInstance;
         [System.NonSerialized] private WeaponInstance mountedInstance;
 
-        private static readonly RaycastHit[] HitBuffer = new RaycastHit[24];
-        private static readonly Collider[] OverlapBuffer = new Collider[32];
+        private static readonly RaycastHit[] HitBuffer = new RaycastHit[128];
+        private static readonly Collider[] OverlapBuffer = new Collider[1024];
         private readonly HashSet<Health> damagedThisPellet = new HashSet<Health>();
 
         private void Awake()
@@ -357,8 +357,8 @@ namespace ZombieWaves.Weapons
             {
                 var h = HitBuffer[i];
                 if (h.distance <= skip || h.collider.transform.root == transform.root) continue;
-                var t = Hitbox.Resolve(h.collider, out _, out _);
-                if (t != null && !t.CanTakeDamage) continue; // dead bodies: bullets pass through them too
+                var t = Hitbox.Resolve(h.collider, out Health th, out _);
+                if (t != null && (!t.CanTakeDamage || PlayerHealth.Is(th))) continue; // bullets pass through dead bodies and teammates too
                 target = h.point;
                 break;
             }
@@ -383,6 +383,7 @@ namespace ZombieWaves.Weapons
                 if (h.collider.transform.root == transform.root) continue; // never shoot yourself
 
                 var target = Hitbox.Resolve(h.collider, out Health health, out bool head);
+                if (PlayerHealth.Is(health)) continue; // no friendly fire: bullets pass a teammate
                 if (target != null && target.CanTakeDamage)
                 {
                     if (health != null && damagedThisPellet.Contains(health)) continue;
@@ -427,7 +428,7 @@ namespace ZombieWaves.Weapons
                     if (c.transform.root == transform.root) continue;
                     Hitbox.Resolve(c, out Health h, out _);
                     if (h == null) h = c.GetComponentInParent<Health>();
-                    if (h == null || hitSet.Contains(h) || !h.CanTakeDamage) continue;
+                    if (h == null || hitSet.Contains(h) || !h.CanTakeDamage || PlayerHealth.Is(h)) continue;
                     Vector3 pos = c.bounds.center;
                     float d = (pos - currentPos).sqrMagnitude;
                     if (d < bestDist) { bestDist = d; best = h; bestPos = pos; }

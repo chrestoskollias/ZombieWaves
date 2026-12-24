@@ -51,7 +51,7 @@ namespace ZombieWaves.Weapons
 
         private float startTime;
         private bool impactDone;
-        private static readonly RaycastHit[] Buffer = new RaycastHit[16];
+        private static readonly RaycastHit[] Buffer = new RaycastHit[128];
 
         private void Awake()
         {
@@ -126,6 +126,7 @@ namespace ZombieWaves.Weapons
                 Vector3 normal = h.distance <= 0f ? -fwd : h.normal;
 
                 var target = Hitbox.Resolve(h.collider, out Health targetHealth, out bool head);
+                if (PlayerHealth.Is(targetHealth)) continue; // never a teammate
                 if (target != null && target.CanTakeDamage)
                 {
                     target.TakeDamage(new DamageInfo(damage, point, fwd, transform.root.gameObject, DamageInfo.KnifeWeaponId, head));

@@ -14,7 +14,7 @@ namespace ZombieWaves.Weapons
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ThrowableEffects
     {
-        private static readonly Collider[] Buffer = new Collider[256];
+        private static readonly Collider[] Buffer = new Collider[1024];
 
         /// <summary>Last blast, for tests: how many things it damaged and killed.</summary>
         public static int LastBlastHits { get; private set; }

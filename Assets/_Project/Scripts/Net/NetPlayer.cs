@@ -385,6 +385,7 @@ namespace ZombieWaves.Net
         private bool ForwardHurt(DamageInfo info)
         {
             if (!IsSpawned) return true;
+            if (info.Source != null && info.Source.GetComponentInParent<PlayerController>() != null) return true; // no friendly fire (a molotov's flames)
             ushort zombie = NetWorld.Instance != null ? NetWorld.Instance.ZombieId(info.Source) : (ushort)0;
             HurtRpc(info.Amount, info.Point, info.Direction, zombie, info.WeaponId ?? "");
             return true;

@@ -28,7 +28,7 @@ namespace ZombieWaves.Weapons
         private Vector3 velocity;
         private float age, travelled;
         private bool exploded;
-        private static readonly RaycastHit[] Hits = new RaycastHit[32];
+        private static readonly RaycastHit[] Hits = new RaycastHit[128];
         private static int mask;
 
         /// <summary>Where it went off (for tests); NaN while flying.</summary>
@@ -103,6 +103,7 @@ namespace ZombieWaves.Weapons
                 var h = Hits[i];
                 if (owner != null && h.collider.transform.IsChildOf(owner.transform)) continue;
                 if (h.collider.transform.IsChildOf(transform)) continue;
+                if (h.collider.GetComponentInParent<ZombieWaves.Player.PlayerHealth>() != null) continue; // flies past teammates
                 if (h.distance < bestD) { bestD = h.distance; best = h; }
             }
             return bestD < float.MaxValue;
