@@ -15,7 +15,7 @@ MonoBehaviour:
   m_Version: 1
   m_NetcodeVersion: -1
   m_IsGlobalConfig: 1
-  EnableClientServerBootstrap: 1
+  EnableClientServerBootstrap: 0
   HostWorldModeSelection: 1
   PartialTickModeSelection: 1
   PhysicsRunMode: 2
