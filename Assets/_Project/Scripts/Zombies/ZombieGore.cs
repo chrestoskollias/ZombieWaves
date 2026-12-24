@@ -106,12 +106,19 @@ namespace ZombieWaves.Zombies
 
         // ================================================================== deciding
 
+        /// <summary>The cuts the killing hit made (online: the host sends these to the other player).</summary>
+        public readonly List<GoreCut> LastCuts = new List<GoreCut>();
+
         /// <summary>Called by the zombie after its ragdoll has switched on.</summary>
         public void OnKilled(DamageInfo info)
         {
+            LastCuts.Clear();
             if (!GoreEnabled || parts.Length == 0) return;
             foreach (var c in Decide(info, FrameDamage, UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.value))
+            {
                 Apply(c, info);
+                LastCuts.Add(c);
+            }
         }
 
         /// <summary>

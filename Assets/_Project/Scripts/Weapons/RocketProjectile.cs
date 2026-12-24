@@ -15,6 +15,14 @@ namespace ZombieWaves.Weapons
         [SerializeField] private Light motorLight;
         [SerializeField] private GameObject motorFlame;
 
+        /// <summary>Online: a copy of the other player's rocket: it waits where it hits until their PC says it went off.</summary>
+        public bool Cosmetic { get; set; }
+        /// <summary>It went off here.</summary>
+        public event System.Action<RocketProjectile, Vector3> WentOff;
+        /// <summary>Any rocket left its tube: (rocket, gun, who fired, direction).</summary>
+        public static event System.Action<RocketProjectile, WeaponDefinition, GameObject, Vector3> Launched;
+        private bool stopped;
+
         private WeaponDefinition def;
         private GameObject owner;
         private Vector3 velocity;
@@ -47,6 +55,7 @@ namespace ZombieWaves.Weapons
             if (r.motorFlame != null) r.motorFlame.SetActive(false);
             if (r.motorLight != null) r.motorLight.enabled = false;
             Last = r;
+            Launched?.Invoke(r, def, owner, direction);
             return r;
         }
 
@@ -55,6 +64,7 @@ namespace ZombieWaves.Weapons
             if (exploded || def == null) return;
             float dt = Time.deltaTime;
             age += dt;
+            if (stopped) { if (age > 2f) Destroy(gameObject); return; }
             bool motor = age >= MotorDelay;
             if (motorFlame != null && motorFlame.activeSelf != motor) motorFlame.SetActive(motor);
             if (motorLight != null) motorLight.enabled = motor;
@@ -71,12 +81,14 @@ namespace ZombieWaves.Weapons
             if (len > 1e-5f && FirstHit(transform.position, step / len, len + 0.05f, out RaycastHit hit))
             {
                 transform.position = hit.point;
+                if (Cosmetic) { stopped = true; age = 0f; return; }
                 Explode(hit.point, hit.normal, hit.collider);
                 return;
             }
             transform.position += step;
             if (len > 1e-5f) transform.rotation = Quaternion.LookRotation(velocity);
             travelled += len;
+            if (travelled > def.range && Cosmetic) { stopped = true; age = 0f; return; }
             if (travelled > def.range) Explode(transform.position, -velocity.normalized, null);
         }
 
@@ -102,6 +114,7 @@ namespace ZombieWaves.Weapons
             exploded = true;
             ExplodedAt = point;
             LastExplosion = point;
+            WentOff?.Invoke(this, point);
             float scale = ThrowablesConfig.RoundScale(ThrowableEffects.CurrentRound());
             Vector3 center = point + normal * 0.25f; // just off the wall / floor it hit, so the wall doesn't shield the blast from its own side
 
@@ -122,6 +135,21 @@ namespace ZombieWaves.Weapons
             var cfg = inventory != null ? inventory.Config : null;
             if (cfg != null) ThrowableFX.Explosion(point, cfg);
 
+            LeaveTrailAndGo();
+        }
+
+        /// <summary>Online: the other player's rocket went off here.</summary>
+        public static void RemoteExplode(RocketProjectile copy, WeaponDefinition def, ThrowablesConfig cfg, Vector3 point)
+        {
+            ThrowableEffects.CosmeticBlast(point, def.blastRadius, cfg);
+            if (copy == null) return;
+            copy.exploded = true;
+            copy.transform.position = point;
+            copy.LeaveTrailAndGo();
+        }
+
+        private void LeaveTrailAndGo()
+        {
             // the smoke trail stays and thins out on its own; the rocket itself is gone
             if (smokeTrail != null)
             {

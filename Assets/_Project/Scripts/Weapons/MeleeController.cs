@@ -97,6 +97,17 @@ namespace ZombieWaves.Weapons
             if (weapons != null) weapons.SetMeleeBusy(false);
         }
 
+        /// <summary>Online: the other player's swing (their PC does the damage).</summary>
+        public void RemoteSwing(bool on)
+        {
+            if (on == IsAttacking) return;
+            IsAttacking = on;
+            if (!on) return;
+            startTime = Time.time;
+            AttackCount++;
+            Started?.Invoke();
+        }
+
         private void DoImpact()
         {
             Vector3 origin = aimOrigin != null ? aimOrigin.position : transform.position + Vector3.up * 1.6f;

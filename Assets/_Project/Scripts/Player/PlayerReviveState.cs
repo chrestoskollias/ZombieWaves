@@ -17,6 +17,8 @@ namespace ZombieWaves.Player
 
         public bool IsReviving { get; private set; }
         public ReviveTarget Target { get; private set; }
+        /// <summary>Online: the other player is reviving someone (their PC says so).</summary>
+        public bool RemoteReviving { get; set; }
 
         private void Awake()
         {
@@ -27,7 +29,7 @@ namespace ZombieWaves.Player
         private void Update()
         {
             Target = ReviveTarget.RevivedBy(player);
-            bool reviving = Target != null;
+            bool reviving = Target != null || RemoteReviving;
             if (reviving == IsReviving) return;
             IsReviving = reviving;
             if (weapons != null) weapons.SetReviveBusy(reviving);

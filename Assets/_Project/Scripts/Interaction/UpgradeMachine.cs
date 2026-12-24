@@ -87,6 +87,9 @@ namespace ZombieWaves.Interaction
             Upgraded?.Invoke(player, before, inv.Current.Definition);
         }
 
+        /// <summary>Online: the other player used the forge, so it hammers here too.</summary>
+        public void ShowWorking() => workingUntil = Time.time + workTime;
+
         /// <summary>New game: ready straight away.</summary>
         public void ResetState() => workingUntil = -1f;
 

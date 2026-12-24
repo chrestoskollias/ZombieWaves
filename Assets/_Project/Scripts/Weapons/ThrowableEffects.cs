@@ -37,6 +37,22 @@ namespace ZombieWaves.Weapons
             ThrowableFX.Explosion(point, cfg);
         }
 
+        /// <summary>Online: the other player's grenade or rocket went off. Everything you see, none of the damage (their PC does that).</summary>
+        public static void CosmeticBlast(Vector3 point, float radius, ThrowablesConfig cfg)
+        {
+            Vector3 center = point + Vector3.up * 0.15f;
+            int n = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            var loose = new HashSet<Rigidbody>();
+            for (int i = 0; i < n; i++)
+            {
+                var rb = Buffer[i].attachedRigidbody;
+                if (rb != null && !rb.isKinematic && rb.GetComponent<ThrowableProjectile>() == null) loose.Add(rb);
+            }
+            foreach (var rb in loose) rb.AddExplosionForce(6f * rb.mass, center, radius, 0.8f, ForceMode.Impulse);
+            ShakePlayers(center, 16f, 3.2f);
+            if (cfg != null) ThrowableFX.Explosion(point, cfg);
+        }
+
         /// <summary>
         /// An explosion's damage (frag grenade, rocket): full damage inside the inner radius, down to a fifth at the edge,
         /// walls block it; bodies lying around get thrown; the one who set it off is hurt if too close; nearby players' views shake.
@@ -91,7 +107,7 @@ namespace ZombieWaves.Weapons
 
         // ================================================================== molotov
 
-        public static void Molotov(Vector3 point, Vector3 normal, ThrowablesConfig cfg, GameObject thrower, Collider directHit)
+        public static void Molotov(Vector3 point, Vector3 normal, ThrowablesConfig cfg, GameObject thrower, Collider directHit, bool cosmetic = false)
         {
             // A zombie hit straight on catches fire at once.
             if (directHit != null)
@@ -103,18 +119,18 @@ namespace ZombieWaves.Weapons
             Vector3 from = point + new Vector3(normal.x, 0f, normal.z) * 0.35f + Vector3.up * 0.3f;
             Vector3 floor = Physics.Raycast(from, Vector3.down, out var hit, 6f, EnvironmentMask, QueryTriggerInteraction.Ignore) ? hit.point : point;
             ThrowableFX.Shatter(point, cfg);
-            FireZone.Create(floor, cfg, thrower);
+            FireZone.Create(floor, cfg, thrower, cosmetic);
         }
 
         // ================================================================== flashbang
 
-        public static void Flash(Vector3 point, ThrowablesConfig cfg, GameObject thrower)
+        public static void Flash(Vector3 point, ThrowablesConfig cfg, GameObject thrower, bool cosmetic = false)
         {
             Vector3 center = point + Vector3.up * 0.15f;
             LastBlastHits = 0;
             // zombies that can see it stand there dazed
             var stunned = new HashSet<ZombieController>();
-            int n = Physics.OverlapSphereNonAlloc(center, cfg.stunRadius, Buffer, ~0, QueryTriggerInteraction.Collide);
+            int n = cosmetic ? 0 : Physics.OverlapSphereNonAlloc(center, cfg.stunRadius, Buffer, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
             {
                 var z = Buffer[i].GetComponentInParent<ZombieController>();
@@ -129,7 +145,7 @@ namespace ZombieWaves.Weapons
             // players looking at it get a white screen; behind a wall, nothing
             foreach (var ph in PlayerHealth.All)
             {
-                if (ph == null || ph.State != PlayerHealth.LifeState.Alive) continue;
+                if (ph == null || ph.Remote || ph.State != PlayerHealth.LifeState.Alive) continue; // each PC blinds its own player
                 var tc = ph.GetComponent<ThrowController>();
                 var look = ph.GetComponent<PlayerLook>();
                 if (tc == null || look == null || look.Camera == null) continue;
@@ -188,7 +204,7 @@ namespace ZombieWaves.Weapons
         {
             foreach (var ph in PlayerHealth.All)
             {
-                if (ph == null) continue;
+                if (ph == null || ph.Remote) continue;
                 var look = ph.GetComponent<PlayerLook>();
                 if (look == null) continue;
                 float d = Vector3.Distance(center, ph.transform.position);

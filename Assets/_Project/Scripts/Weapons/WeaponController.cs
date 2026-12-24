@@ -45,7 +45,7 @@ namespace ZombieWaves.Weapons
         public int TickOrder => 10;
 
         public WeaponInventory Inventory => inventory;
-        public WeaponInstance Current => (InLastStand && lastStandInstance != null) ? lastStandInstance
+        public WeaponInstance Current => Remote ? remoteInstance : (InLastStand && lastStandInstance != null) ? lastStandInstance
                                        : mountedInstance != null ? mountedInstance
                                        : (inventory != null ? inventory.Current : null);
         /// <summary>The mounted gun being manned (its belt is Current meanwhile), or null.</summary>
@@ -77,6 +77,49 @@ namespace ZombieWaves.Weapons
         public event Action<WeaponInstance> Equipped;
         public event Action DryFired;
 
+        // ------------------------------------------------------------------ online: the other player's gun
+        /// <summary>The other player's body: their PC runs the gun rules, this copy only shows them.</summary>
+        public bool Remote { get; private set; }
+        [System.NonSerialized] private WeaponInstance remoteInstance;
+        /// <summary>The host confirmed a zombie you shot died (the red hit marker; online guests only).</summary>
+        public event Action KillConfirmed;
+        public void ReportKill() => KillConfirmed?.Invoke();
+
+        public void RemoteWeapon(WeaponDefinition def, bool lastStand)
+        {
+            Remote = true;
+            InLastStand = lastStand;
+            if (remoteInstance?.Definition == def) return;
+            remoteInstance = def != null ? new WeaponInstance(def) : null;
+            IsReloading = false;
+        }
+
+        public void RemoteAim(float aim, int magazine)
+        {
+            AimAmount = aim;
+            if (remoteInstance == null) return;
+            // shell by shell: every one that goes in starts the loading movement again
+            if (IsReloading && remoteInstance.Definition.reloadOneAtATime && magazine > remoteInstance.AmmoInMagazine) reloadEndTime = Time.time + reloadDuration;
+            remoteInstance.AmmoInMagazine = magazine;
+        }
+
+        public void RemoteReload(bool on, float duration)
+        {
+            if (remoteInstance == null) return;
+            if (!on)
+            {
+                if (IsReloading) { IsReloading = false; ReloadFinished?.Invoke(remoteInstance); }
+                return;
+            }
+            IsReloading = true;
+            reloadDuration = duration;
+            reloadEndTime = Time.time + duration;
+            ReloadStarted?.Invoke(remoteInstance);
+        }
+
+        public void RemoteMounted(MountedGun gun) => Mounted = gun;
+        public void RemoteFired() { if (remoteInstance != null) Fired?.Invoke(remoteInstance); }
+
         private float nextFireTime;
         /// <summary>Perks: 2 = reloads take half the time.</summary>
         public float ReloadSpeedMultiplier { get; set; } = 1f;
@@ -107,11 +150,11 @@ namespace ZombieWaves.Weapons
         private void OnEnable() { if (inventory != null) inventory.Changed += OnInventoryChanged; }
         private void OnDisable() { if (inventory != null) inventory.Changed -= OnInventoryChanged; }
 
-        private void Start() => BeginEquip();
+        private void Start() { if (!Remote) BeginEquip(); }
 
         private void OnInventoryChanged()
         {
-            if (Current != equippedInstance) BeginEquip();
+            if (!Remote && Current != equippedInstance) BeginEquip();
         }
 
         public void Tick(PlayerController player, in PlayerInputFrame input, float dt)

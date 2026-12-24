@@ -123,7 +123,7 @@ namespace ZombieWaves.UI
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Build();
             if (points != null) points.Changed += OnPointsChanged;
-            if (weapons != null) weapons.Hit += OnHit;
+            if (weapons != null) { weapons.Hit += OnHit; weapons.KillConfirmed += OnKillConfirmed; }
             if (playerHealth != null) playerHealth.Health.Damaged += OnDamaged;
             if (rounds != null)
             {
@@ -162,7 +162,7 @@ namespace ZombieWaves.UI
 
         private void OnDestroy()
         {
-            if (weapons != null) weapons.Hit -= OnHit;
+            if (weapons != null) { weapons.Hit -= OnHit; weapons.KillConfirmed -= OnKillConfirmed; }
             if (points != null) points.Changed -= OnPointsChanged;
             if (playerHealth != null && playerHealth.Health != null) playerHealth.Health.Damaged -= OnDamaged;
             if (rounds != null) { rounds.RoundStarted -= OnRoundStarted; rounds.RoundCleared -= OnRoundCleared; }
@@ -176,6 +176,12 @@ namespace ZombieWaves.UI
             hitUntil = Time.time + 0.12f;
             Color c = hit.Killed ? new Color(1f, 0.2f, 0.2f) : hit.Headshot ? new Color(1f, 0.85f, 0.2f) : Color.white;
             foreach (var b in hitBars) b.color = c;
+        }
+
+        private void OnKillConfirmed()
+        {
+            hitUntil = Time.time + 0.18f;
+            foreach (var b in hitBars) b.color = new Color(1f, 0.2f, 0.2f);
         }
 
         private void OnDamaged(DamageInfo info, float left) => damageUntil = Time.time + 0.35f;

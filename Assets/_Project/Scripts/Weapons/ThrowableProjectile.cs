@@ -19,6 +19,11 @@ namespace ZombieWaves.Weapons
         public Vector3 DetonatedAt { get; private set; }
         public float FuseLeft => Mathf.Max(0f, detonateAt - Time.time);
 
+        /// <summary>Online: a copy of the other player's grenade. It flies but only goes off when their PC says so (RemoteDetonate).</summary>
+        public bool Cosmetic { get; set; }
+        /// <summary>It went off: (this, where, surface normal).</summary>
+        public event System.Action<ThrowableProjectile, Vector3, Vector3> WentOff;
+
         private ThrowablesConfig config;
         private Rigidbody body;
         private float detonateAt;
@@ -77,17 +82,30 @@ namespace ZombieWaves.Weapons
         private void Update()
         {
             if (!launched || Detonated) return;
+            if (Cosmetic) { if (Time.time >= detonateAt + 3f) Destroy(gameObject); return; }
             if (Time.time >= detonateAt) Detonate(transform.position, Vector3.up);
             else if (transform.position.y < -50f) Destroy(gameObject); // fell out of the world
         }
 
         private void OnCollisionEnter(Collision c)
         {
-            if (!launched || Detonated || Kind != ThrowableKind.Molotov) return;
+            if (!launched || Detonated || Cosmetic || Kind != ThrowableKind.Molotov) return;
             var contact = c.contactCount > 0 ? c.GetContact(0) : default;
             Vector3 point = c.contactCount > 0 ? contact.point : transform.position;
             Vector3 normal = c.contactCount > 0 ? contact.normal : Vector3.up;
             Detonate(point, normal, c.collider);
+        }
+
+        /// <summary>Online: shows the other player's grenade going off (the copy may already be gone).</summary>
+        public static void RemoteDetonate(ThrowableProjectile copy, ThrowableKind kind, ThrowablesConfig cfg, GameObject thrower, Vector3 point, Vector3 normal)
+        {
+            switch (kind)
+            {
+                case ThrowableKind.Frag: ThrowableEffects.CosmeticBlast(point, cfg.fragRadius, cfg); break;
+                case ThrowableKind.Flashbang: ThrowableEffects.Flash(point, cfg, thrower, true); break;
+                case ThrowableKind.Molotov: ThrowableEffects.Molotov(point, normal, cfg, thrower, null, true); break;
+            }
+            if (copy != null) { copy.Detonated = true; Destroy(copy.gameObject); }
         }
 
         /// <summary>Goes off right now (also used by tests).</summary>
@@ -96,6 +114,7 @@ namespace ZombieWaves.Weapons
             if (Detonated) return;
             Detonated = true;
             DetonatedAt = point;
+            WentOff?.Invoke(this, point, normal);
             switch (Kind)
             {
                 case ThrowableKind.Frag: ThrowableEffects.FragExplosion(point, config, Thrower); break;

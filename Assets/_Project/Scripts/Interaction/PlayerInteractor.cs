@@ -46,7 +46,7 @@ namespace ZombieWaves.Interaction
                     HoldProgress = 1f - Mathf.Clamp01((nextRepeat - Time.time) / Mathf.Max(0.01f, Focus.RepeatInterval));
                     if (Time.time >= nextRepeat)
                     {
-                        Focus.Interact(player);
+                        Use(player);
                         InteractCount++;
                         nextRepeat = Time.time + Focus.RepeatInterval;
                     }
@@ -56,9 +56,16 @@ namespace ZombieWaves.Interaction
             }
             else if (input.InteractPressed)
             {
-                Focus.Interact(player);
+                Use(player);
                 InteractCount++;
             }
+        }
+
+        /// <summary>Online, shared things (doors, boards, the box, the .50 cal) are asked of the host; everything else is used directly.</summary>
+        private void Use(PlayerController player)
+        {
+            if (Net.NetWorld.Intercept(Focus, player)) return;
+            Focus.Interact(player);
         }
 
         private IInteractable FindBest(PlayerController player)

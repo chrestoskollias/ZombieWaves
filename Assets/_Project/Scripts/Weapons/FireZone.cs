@@ -22,17 +22,19 @@ namespace ZombieWaves.Weapons
         private ThrowablesConfig config;
         private GameObject thrower;
         private float endsAt, nextTick;
+        private bool cosmetic;
         private ParticleSystem flames, smoke;
         private Light glow;
         private static readonly Collider[] Buffer = new Collider[128];
 
-        public static FireZone Create(Vector3 floorPoint, ThrowablesConfig cfg, GameObject thrower)
+        public static FireZone Create(Vector3 floorPoint, ThrowablesConfig cfg, GameObject thrower, bool cosmetic = false)
         {
             var go = new GameObject("~MolotovFire");
             go.transform.position = floorPoint;
             var zone = go.AddComponent<FireZone>();
             zone.config = cfg;
             zone.thrower = thrower;
+            zone.cosmetic = cosmetic;
             zone.Radius = cfg.fireRadius;
             zone.endsAt = Time.time + cfg.fireDuration;
             zone.nextTick = Time.time; // the first tick happens straight away
@@ -80,8 +82,9 @@ namespace ZombieWaves.Weapons
             {
                 Hitbox.Resolve(Buffer[i], out Health h, out _);
                 if (h == null || h.IsDead || !seen.Add(h) || h.GetComponent<PlayerHealth>() != null) continue;
-                if (Contains(h.transform.position)) ZombieBurn.Ignite(h, config, thrower, config.burnAfter);
+                if (Contains(h.transform.position)) ZombieBurn.Ignite(h, config, thrower, config.burnAfter, cosmetic);
             }
+            if (cosmetic) return; // online: the thrower's PC does the damage
             // players standing in it
             foreach (var ph in PlayerHealth.All)
             {

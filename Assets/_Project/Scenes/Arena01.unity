@@ -19010,6 +19010,108 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1347980814}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1353231502
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1353231504}
+  - component: {fileID: 1353231503}
+  - component: {fileID: 1353231505}
+  m_Layer: 0
+  m_Name: NetWorld
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1353231503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353231502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 336903166
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  GhostObject: {fileID: 0}
+  HasGhost: 0
+  HadBridge: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+  NetworkObjectBridge: {fileID: 0}
+--- !u!4 &1353231504
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353231502}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1353231505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353231502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51197ca825ef8174aa7d938a99695162, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieWaves::ZombieWaves.Net.NetWorld
+  ShowTopMostFoldoutHeaderGroup: 1
+  playerPrefab: {fileID: 6597251488132405266, guid: 54b7713f534f06f489aa60d7b370ea4a, type: 3}
+  weapons:
+  - {fileID: 11400000, guid: c5628be3bcee5084ebb8a7c64974ff85, type: 2}
+  - {fileID: 11400000, guid: 848eb15b45aa74a4d91f2925c2077c9d, type: 2}
+  - {fileID: 11400000, guid: f9364562342cdf348b24b0e7e96c2f1e, type: 2}
+  - {fileID: 11400000, guid: c91ad5514ea49c745a0f083ce292335c, type: 2}
+  - {fileID: 11400000, guid: ae1ae8e7714ce1442a025a13f8b48c55, type: 2}
+  - {fileID: 11400000, guid: 99907af43ddf70741a4e9fc72f25b5e2, type: 2}
+  - {fileID: 11400000, guid: 60be978aa6732a94da6348cf88ede635, type: 2}
+  - {fileID: 11400000, guid: cb33d332028a09e47afec40d5f47de7a, type: 2}
+  - {fileID: 11400000, guid: d74e30d976e64404a9c5bccd3bb69570, type: 2}
+  - {fileID: 11400000, guid: e3252e8b101a03c498154d6562a71018, type: 2}
+  - {fileID: 11400000, guid: 2bf83e59df95d0445bda7bb42d472680, type: 2}
+  - {fileID: 11400000, guid: 23dc8ec6e3b16c640acf95020eca29ac, type: 2}
+  - {fileID: 11400000, guid: bce182ca09dbec345a5fe4d98aac3980, type: 2}
+  - {fileID: 11400000, guid: 1d3dbfe54207a6640a2e73ba6b3ee6df, type: 2}
+  - {fileID: 11400000, guid: 9fa2d70c382d45f4a83a4bdda31f22a8, type: 2}
+  - {fileID: 11400000, guid: 778e27e32bc05014dafb581363e9b5d9, type: 2}
+  - {fileID: 11400000, guid: 4b7243c4a75272545b249122f5ca0012, type: 2}
+  - {fileID: 11400000, guid: a4fae9463cfbbee409475d37a5fbf183, type: 2}
+  - {fileID: 11400000, guid: 244c7298b08cb5747900daac97c24e1f, type: 2}
+  zombieTypes:
+  - {fileID: 11400000, guid: 7c00cb3b8c3855a49bf0d56e757263c0, type: 2}
+  - {fileID: 11400000, guid: 4ae1214b56ea9ac429f41759ab317e9b, type: 2}
+  - {fileID: 11400000, guid: 89f0697b652324844ba4f93821309ebc, type: 2}
 --- !u!1001 &1355185253
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39028,3 +39130,4 @@ SceneRoots:
   - {fileID: 2049992876}
   - {fileID: 1550697750}
   - {fileID: 810671557}
+  - {fileID: 1353231504}

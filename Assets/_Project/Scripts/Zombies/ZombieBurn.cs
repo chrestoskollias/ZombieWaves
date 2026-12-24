@@ -25,24 +25,28 @@ namespace ZombieWaves.Zombies
         private Light glow;
 
         /// <summary>Sets this one alight (or keeps it burning) for at least this many more seconds.</summary>
-        public static ZombieBurn Ignite(Health target, ThrowablesConfig cfg, GameObject source, float seconds)
+        /// <param name="cosmetic">Online: flames only, the player who threw it does the damage on their own PC.</param>
+        public static ZombieBurn Ignite(Health target, ThrowablesConfig cfg, GameObject source, float seconds, bool cosmetic = false)
         {
             if (target == null || target.IsDead || cfg == null) return null;
             var burn = target.GetComponent<ZombieBurn>();
             if (burn == null) burn = target.gameObject.AddComponent<ZombieBurn>();
-            burn.Keep(cfg, source, seconds);
+            burn.Keep(cfg, source, seconds, cosmetic);
             return burn;
         }
 
         private void Awake() => health = GetComponent<Health>();
 
-        private void Keep(ThrowablesConfig cfg, GameObject by, float seconds)
+        private float damageUntil; // cosmetic flames never move this
+
+        private void Keep(ThrowablesConfig cfg, GameObject by, float seconds, bool cosmetic)
         {
             config = cfg;
-            source = by;
-            bool wasBurning = Burning;
+            if (!cosmetic) source = by;
+            bool wasBurning = Time.time < damageUntil;
             burnUntil = Mathf.Max(burnUntil, Time.time + seconds);
-            if (!wasBurning) nextTick = Time.time + TickInterval;
+            if (!cosmetic) damageUntil = Mathf.Max(damageUntil, Time.time + seconds);
+            if (!wasBurning && !cosmetic) nextTick = Time.time + TickInterval;
             if (flames == null) CreateFlames();
             if (!flames.isEmitting) flames.Play();
             if (glow != null) glow.enabled = true;
@@ -74,7 +78,7 @@ namespace ZombieWaves.Zombies
                 return;
             }
             // Bodies keep burning for a moment after they die, but only the living take damage.
-            if (health == null || health.IsDead || Time.time < nextTick) return;
+            if (health == null || health.IsDead || Time.time >= damageUntil || Time.time < nextTick) return;
             nextTick += TickInterval;
             float dps = config.fireZombieDps * ThrowablesConfig.RoundScale(ThrowableEffects.CurrentRound());
             Ticks++;
@@ -85,6 +89,7 @@ namespace ZombieWaves.Zombies
         private void OnDisable()
         {
             burnUntil = 0f;
+            damageUntil = 0f;
             if (flames != null) flames.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (glow != null) glow.enabled = false;
         }

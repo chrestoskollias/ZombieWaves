@@ -57,6 +57,14 @@ namespace ZombieWaves.Player
                 playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFov, 1f - Mathf.Exp(-fovBlendSpeed * dt));
         }
 
+        /// <summary>Online: the other player's view, as their PC sent it.</summary>
+        public void RemoteView(float yaw, float newPitch)
+        {
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            pitch = newPitch;
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         /// <summary>Kick the view. Part of the kick stays (real aim drift), the rest recovers.</summary>
         public void AddRecoil(float upDegrees, float sideDegrees)
         {

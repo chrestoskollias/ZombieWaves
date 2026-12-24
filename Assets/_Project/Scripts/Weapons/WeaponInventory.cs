@@ -100,6 +100,14 @@ namespace ZombieWaves.Weapons
             Changed?.Invoke();
         }
 
+        /// <summary>Online: what the other player carries (their PC decides).</summary>
+        public void RemoteSlots(WeaponDefinition a, WeaponDefinition b, int current)
+        {
+            if (slots[0]?.Definition != a) slots[0] = a != null ? new WeaponInstance(a) : null;
+            if (slots[1]?.Definition != b) slots[1] = b != null ? new WeaponInstance(b) : null;
+            CurrentSlot = Mathf.Clamp(current, 0, SlotCount - 1);
+        }
+
         public void RefillAllReserve()
         {
             foreach (var w in slots) w?.RefillReserve();

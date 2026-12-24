@@ -44,7 +44,7 @@ namespace ZombieWaves.Zombies
             }
 
             var kb = Keyboard.current;
-            if (kb == null || spawner == null) return;
+            if (kb == null || spawner == null || !Debug.isDebugBuild || Net.Online.IsGuest) return; // the host runs the zombies
             if (kb.hKey.wasPressedThisFrame && !IsSpawning) StartCoroutine(SpawnHorde(hordeSize));
             if (kb.jKey.wasPressedThisFrame) spawner.KillAll();
         }
@@ -77,7 +77,7 @@ namespace ZombieWaves.Zombies
 
         private void OnGUI()
         {
-            if (!showOverlay || spawner == null) return;
+            if (!showOverlay || spawner == null || !Debug.isDebugBuild) return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = 16 };
             style.normal.textColor = Color.white;
             GUI.Label(new Rect(12, 10, 600, 24),

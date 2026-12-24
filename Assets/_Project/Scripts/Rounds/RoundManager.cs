@@ -36,7 +36,7 @@ namespace ZombieWaves.Rounds
         public Phase CurrentPhase { get; private set; } = Phase.Stopped;
         public int Round { get; private set; }
         /// <summary>Zombies of this round still to come plus those alive now.</summary>
-        public int ZombiesLeft => CurrentPhase == Phase.Active ? toSpawn.Count + Spawner.AliveCount : 0;
+        public int ZombiesLeft => Net.Online.IsGuest ? remoteLeft : CurrentPhase == Phase.Active ? toSpawn.Count + Spawner.AliveCount : 0;
         public int ZombiesThisRound { get; private set; }
         public float PhaseTimeLeft => Mathf.Max(0f, phaseEndsAt - Time.time);
         public int BestRound => PlayerPrefs.GetInt(BestRoundKey, 0);
@@ -56,6 +56,7 @@ namespace ZombieWaves.Rounds
         private readonly List<ZombieController> stuck = new List<ZombieController>();
         private float phaseEndsAt, nextSpawnAt, nextStuckCheck;
         private bool warnedNoSpawn;
+        private int remoteLeft;
         private List<string> startingAreas;
 
         private void Awake()
@@ -91,7 +92,7 @@ namespace ZombieWaves.Rounds
 
         private void Start()
         {
-            if (startOnPlay) BeginGame();
+            if (startOnPlay && !Net.Online.IsGuest) BeginGame(); // online the host runs the rounds
         }
 
         // ================================================================== control
@@ -140,6 +141,44 @@ namespace ZombieWaves.Rounds
             activeAreas.Clear();
             activeAreas.AddRange(startingAreas);
 
+            ResetPlayers();
+            NewGame?.Invoke();
+            BeginGame();
+        }
+
+        // ================================================================== online guest
+
+        /// <summary>Online guest: shows the host's rounds. Silent when joining part-way (no "round started" rewards).</summary>
+        public void RemoteRound(Phase phase, int round, int total, int left, float timeLeft, bool silent)
+        {
+            var was = CurrentPhase;
+            int wasRound = Round;
+            Round = round;
+            ZombiesThisRound = total;
+            remoteLeft = left;
+            CurrentPhase = phase;
+            phaseEndsAt = Time.time + timeLeft;
+            if (silent || (was == phase && wasRound == round)) return;
+            if (phase == Phase.Active) RoundStarted?.Invoke(round);
+            else if (phase == Phase.Intermission) RoundCleared?.Invoke(round);
+            else if (phase == Phase.GameOver)
+            {
+                LastGameRound = round;
+                if (round > BestRound) { PlayerPrefs.SetInt(BestRoundKey, round); PlayerPrefs.Save(); }
+                GameOver?.Invoke(round);
+            }
+        }
+
+        /// <summary>Online guest: the host started a new game (doors, boards and the box follow the host by themselves).</summary>
+        public void RemoteNewGame()
+        {
+            ResetPlayers();
+            NewGame?.Invoke();
+        }
+
+        /// <summary>Everyone back at a spawn point with full health, starting points and guns. Online each PC resets its own player.</summary>
+        private void ResetPlayers()
+        {
             var spawns = new List<SpawnPoint>();
             foreach (var s in FindObjectsByType<SpawnPoint>(FindObjectsInactive.Exclude))
                 if (s.kind == SpawnPoint.SpawnKind.Player && s.gameObject.scene == gameObject.scene) spawns.Add(s);
@@ -148,7 +187,7 @@ namespace ZombieWaves.Rounds
             for (int i = 0; i < PlayerHealth.All.Count; i++)
             {
                 var ph = PlayerHealth.All[i];
-                if (ph == null) continue;
+                if (ph == null || ph.Remote) continue;
                 ph.Revive();
                 var perks = ph.GetComponent<PlayerPerks>();
                 if (perks != null) perks.ClearAll(); // back to normal health
@@ -160,13 +199,11 @@ namespace ZombieWaves.Rounds
                 var pc = ph.GetComponent<PlayerController>();
                 if (pc != null && spawns.Count > 0)
                 {
-                    var sp = spawns[i % spawns.Count].transform;
+                    var sp = spawns[(Net.Online.Active ? Net.Online.LocalSlot : i) % spawns.Count].transform;
                     pc.Motor.Teleport(sp.position + Vector3.up * 0.05f, sp.rotation);
                     pc.Look.SetLookRotation(sp.eulerAngles.y, 0f);
                 }
             }
-            NewGame?.Invoke();
-            BeginGame();
         }
 
         // ================================================================== loop
@@ -174,11 +211,15 @@ namespace ZombieWaves.Rounds
         private void Update()
         {
             if (CurrentPhase == Phase.Stopped || spawner == null) return;
+            if (Net.Online.IsGuest && CurrentPhase != Phase.GameOver) return;
 
             if (CurrentPhase == Phase.GameOver)
             {
                 var kb = Keyboard.current;
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Restart();
+                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+                {
+                    if (Net.Online.IsGuest) Net.NetWorld.AskRestart(); else Restart();
+                }
                 return;
             }
 

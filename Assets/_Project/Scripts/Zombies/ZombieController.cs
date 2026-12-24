@@ -26,7 +26,7 @@ namespace ZombieWaves.Zombies
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public class ZombieController : MonoBehaviour
+    public partial class ZombieController : MonoBehaviour
     {
         public enum State { Inactive, Spawning, Chasing, ToWindow, Tearing, Vaulting, Attacking, Staggered, Dead }
 
@@ -157,6 +157,8 @@ namespace ZombieWaves.Zombies
         /// <summary>Called by the spawner each time this zombie is taken from the pool.</summary>
         public void Init(ZombieDefinition definition, ZombieSpawner owner, Vector3 position, Quaternion rotation, float healthMultiplier = 1f, float speedMultiplier = 1f)
         {
+            puppet = false;
+            health.Forward = null;
             def = definition;
             spawner = owner;
             if (gore != null) gore.Clear();
@@ -217,6 +219,7 @@ namespace ZombieWaves.Zombies
         private void Play(int stateHash, float fade = 0.1f)
         {
             if (animator != null && animator.isActiveAndEnabled) animator.CrossFadeInFixedTime(stateHash, fade);
+            AnimPlayed?.Invoke(this, stateHash, fade);
         }
 
         // ================================================================== update
@@ -226,6 +229,7 @@ namespace ZombieWaves.Zombies
             if (def == null || state == State.Inactive) return;
             float dt = Time.deltaTime;
             stateTime += dt;
+            if (puppet && state != State.Dead) { UpdatePuppet(); return; }
 
             switch (state)
             {
@@ -262,7 +266,7 @@ namespace ZombieWaves.Zombies
         private void UpdateAnimatorParams()
         {
             if (animator == null || !animator.isActiveAndEnabled) return;
-            float speed = agent.enabled ? new Vector2(agent.velocity.x, agent.velocity.z).magnitude : 0f;
+            float speed = puppet ? puppetSpeed : agent.enabled ? new Vector2(agent.velocity.x, agent.velocity.z).magnitude : 0f;
             float clipSpeed = def.runs ? runClipSpeed : walkClipSpeed;
             float move = Mathf.Clamp01(speed / Mathf.Max(0.1f, MoveSpeed * 0.5f));
             animator.SetFloat(MoveBlendId, move, 0.12f, Time.deltaTime);
@@ -557,6 +561,7 @@ namespace ZombieWaves.Zombies
         public bool Stun(float seconds)
         {
             if (IsDead || state == State.Spawning || state == State.Vaulting || seconds <= 0f) return false;
+            if (puppet) { StunForward?.Invoke(this, seconds); return true; } // the host decides
             if (IsStunned && StunTimeLeft >= seconds) return true;
             if (state == State.Tearing && !tearLanded) tearLanded = true; // the swing at the boards is cancelled
             stunned = true;

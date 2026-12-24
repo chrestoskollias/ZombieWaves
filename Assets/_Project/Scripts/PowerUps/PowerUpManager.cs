@@ -142,6 +142,7 @@ namespace ZombieWaves.PowerUps
 
         private void Update()
         {
+            if (Net.Online.IsGuest) return; // the host decides who picks up what
             for (int i = pickups.Count - 1; i >= 0; i--)
             {
                 var p = pickups[i];
@@ -157,6 +158,29 @@ namespace ZombieWaves.PowerUps
                     break;
                 }
             }
+        }
+
+        /// <summary>Online guest: a power-up the host dropped.</summary>
+        public PowerUpPickup RemoteDrop(PowerUpType type, Vector3 position, float timeLeft)
+        {
+            var p = Drop(type, position);
+            if (p != null) p.Init(this, timeLeft);
+            return p;
+        }
+
+        /// <summary>Online guest: someone picked one up.</summary>
+        public void RemoteCollect(PowerUpPickup p, PowerUpType type)
+        {
+            if (p != null) { pickups.Remove(p); Destroy(p.gameObject); }
+            Apply(type);
+            Collected?.Invoke(type, null);
+        }
+
+        /// <summary>Online guest joining part-way: the timed ones already running.</summary>
+        public void RemoteTimers(float doublePoints, float instantKill)
+        {
+            if (doublePoints > 0f) doublePointsUntil = Time.time + doublePoints;
+            if (instantKill > 0f) instantKillUntil = Time.time + instantKill;
         }
 
         private void Collect(PowerUpPickup p, PlayerController player)

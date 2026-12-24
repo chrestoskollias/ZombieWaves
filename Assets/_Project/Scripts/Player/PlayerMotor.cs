@@ -185,6 +185,27 @@ namespace ZombieWaves.Player
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;
             IsGrounded = controller.isGrounded;
 
+            EaseHeight(dt);
+        }
+
+        /// <summary>
+        /// Online: the other player's body. Their PC moves them; this only follows, so the stance, capsule,
+        /// eye height and walk animation match.
+        /// </summary>
+        public void RemoteTick(Vector3 velocity, Stance stance, bool sprinting, bool downed, bool reviving, float dt)
+        {
+            horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+            verticalVelocity = velocity.y;
+            IsSprinting = sprinting;
+            Downed = downed;
+            Reviving = reviving;
+            if (stance != Stance)
+                SetStance(stance, downed ? 0f : stance == Stance.Prone ? goProneTime : Stance == Stance.Prone ? getUpTime : 0f);
+            EaseHeight(dt);
+        }
+
+        private void EaseHeight(float dt)
+        {
             // --- height change: eased over the prone transition, quick for crouch
             float targetHeight = Downed ? downedHeight : HeightFor(Stance);
             float targetEye = Downed ? downedEyeHeight : Reviving ? Mathf.Min(crouchEyeHeight, EyeFor(Stance)) : EyeFor(Stance);

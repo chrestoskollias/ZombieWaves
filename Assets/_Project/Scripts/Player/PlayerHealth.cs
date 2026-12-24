@@ -50,6 +50,26 @@ namespace ZombieWaves.Player
         /// <summary>True while a teammate is reviving you (the bar is paused).</summary>
         public bool BeingRevived => IsDowned && Time.time < beingRevivedUntil;
 
+        /// <summary>Online: the other player's body. Their PC decides their health; this copy shows it.</summary>
+        public bool Remote { get; private set; }
+        /// <summary>Someone here revived the other player: passed on to their PC.</summary>
+        public Action ForwardRevive;
+
+        public void MakeRemote() => Remote = true;
+
+        public void RemoteState(LifeState state, float left, float total, bool beingRevived)
+        {
+            bleedLeft = left;
+            bleedTotal = Mathf.Max(1f, total);
+            if (beingRevived) beingRevivedUntil = Time.time + 0.5f;
+            if (state == State) return;
+            var before = State;
+            State = state;
+            if (state == LifeState.Alive) { beingRevivedUntil = 0f; Revived?.Invoke(); return; }
+            if (before == LifeState.Alive) Downed?.Invoke();
+            if (state == LifeState.Dead) BledOut?.Invoke();
+        }
+
         public event Action Downed;
         public event Action Revived;
         public event Action BledOut;
@@ -75,7 +95,7 @@ namespace ZombieWaves.Player
 
         private void OnHealthDepleted(DamageInfo info)
         {
-            if (State != LifeState.Alive) return;
+            if (Remote || State != LifeState.Alive) return;
             State = LifeState.Downed;
             bleedTotal = CurrentBleedOutTime();
             bleedLeft = bleedTotal;
@@ -86,6 +106,11 @@ namespace ZombieWaves.Player
 
         private void Update()
         {
+            if (Remote)
+            {
+                if (State == LifeState.Downed && !BeingRevived) bleedLeft = Mathf.Max(0f, bleedLeft - Time.deltaTime);
+                return;
+            }
             switch (State)
             {
                 case LifeState.Alive:
@@ -119,6 +144,7 @@ namespace ZombieWaves.Player
         public void Revive()
         {
             if (State == LifeState.Alive) return;
+            if (Remote) { ForwardRevive?.Invoke(); return; }
             State = LifeState.Alive;
             health.Revive(1f);
             beingRevivedUntil = 0f;

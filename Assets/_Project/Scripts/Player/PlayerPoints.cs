@@ -32,6 +32,7 @@ namespace ZombieWaves.Player
         public void Add(int amount, string reason)
         {
             if (amount <= 0) return;
+            if (ForwardAdd != null) { ForwardAdd(amount, reason); return; }
             if (EarnMultiplierProvider != null) amount *= Mathf.Max(1, EarnMultiplierProvider());
             Points += amount;
             Changed?.Invoke(amount, Points, reason);
@@ -45,7 +46,12 @@ namespace ZombieWaves.Player
             return true;
         }
 
-        public void AddKill() => Kills++;
+        /// <summary>Online: the other player's points live on their PC, so what they earn is sent there (before Double Points).</summary>
+        public Action<int, string> ForwardAdd;
+        public Action ForwardKill;
+        public void RemoteSet(int points, int kills) { Points = points; Kills = kills; }
+
+        public void AddKill() { if (ForwardKill != null) ForwardKill(); else Kills++; }
 
         /// <summary>Used by tests and debug tools.</summary>
         public int StartingPoints => startingPoints;

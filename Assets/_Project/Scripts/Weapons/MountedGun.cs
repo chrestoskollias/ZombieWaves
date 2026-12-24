@@ -160,7 +160,25 @@ namespace ZombieWaves.Weapons
             if (CanMan(player, out _)) Mount(player);
         }
 
-        private bool CanMan(PlayerController player, out string why)
+        /// <summary>Online: the other player steps up to the gun or lets go; their PC places and moves them.</summary>
+        public void RemoteMan(PlayerController player)
+        {
+            if (Operator == player) return;
+            if (opWeapons != null)
+            {
+                opWeapons.Fired -= OnFired;
+                opWeapons.RemoteMounted(null);
+            }
+            Operator = player;
+            opHealth = null;
+            opWeapons = player != null ? player.GetComponent<WeaponController>() : null;
+            if (parts != null) { parts.Bind(opWeapons); if (opWeapons == null) parts.Rest(); }
+            if (opWeapons == null) return;
+            opWeapons.Fired += OnFired;
+            opWeapons.RemoteMounted(this);
+        }
+
+        public bool CanMan(PlayerController player, out string why)
         {
             why = null;
             var health = player.GetComponent<PlayerHealth>();

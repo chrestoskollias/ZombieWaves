@@ -39,6 +39,26 @@ namespace ZombieWaves.Zombies
 
         public event Action<ZombieController> Spawned;
         public event Action<ZombieController, DamageInfo> ZombieKilled;
+        /// <summary>A zombie went back to the pool.</summary>
+        public event Action<ZombieController> Returned;
+
+        /// <summary>Online guest: a copy of one of the host's zombies. It thinks nothing itself (see ZombieController.InitPuppet).</summary>
+        public ZombieController SpawnPuppet(ZombieDefinition type, Vector3 position, Quaternion rotation, float moveSpeed)
+        {
+            if (type == null || type.prefab == null) return null;
+            var stack = GetStack(type);
+            var z = stack.Count > 0 ? stack.Pop() : Create(type);
+            z.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
+            z.transform.SetParent(null, true);
+            if (z.gameObject.scene != gameObject.scene)
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(z.gameObject, gameObject.scene);
+            z.gameObject.SetActive(true);
+            z.InitPuppet(type, this, position, rotation, moveSpeed);
+            active.Add(z);
+            return z;
+        }
+
+        internal void CountPuppetKill() => TotalKilled++;
 
         private void Awake()
         {
@@ -120,6 +140,7 @@ namespace ZombieWaves.Zombies
         {
             if (z == null) return;
             active.Remove(z);
+            Returned?.Invoke(z);
             z.gameObject.SetActive(false);
             z.transform.SetParent(poolRoot, false);
             if (typeOf.TryGetValue(z, out var t)) GetStack(t).Push(z);

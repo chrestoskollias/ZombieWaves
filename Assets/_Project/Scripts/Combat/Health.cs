@@ -29,6 +29,20 @@ namespace ZombieWaves.Combat
         /// <summary>Lets the owner change a hit before it lands (Instant Kill power-up on zombies).</summary>
         public Func<DamageInfo, DamageInfo> IncomingDamageFilter;
 
+        /// <summary>
+        /// Online: set on things another PC decides about (zombies on the guest's PC, the other player's body).
+        /// Gets the hit instead of this Health; returns true when it has been passed on.
+        /// </summary>
+        public Func<DamageInfo, bool> Forward;
+
+        /// <summary>Online: shows the values the owner's PC sent (no events).</summary>
+        public void RemoteSet(float current, float max, bool dead)
+        {
+            maxHealth = Mathf.Max(1f, max);
+            Current = Mathf.Clamp(current, 0f, maxHealth);
+            IsDead = dead;
+        }
+
         private void Awake() => Current = maxHealth;
 
         public void SetMax(float value, bool refill)
@@ -40,6 +54,7 @@ namespace ZombieWaves.Combat
         public void TakeDamage(DamageInfo info)
         {
             if (!CanTakeDamage || info.Amount <= 0f) return;
+            if (Forward != null && Forward(info)) return;
             if (IncomingDamageFilter != null) info = IncomingDamageFilter(info);
             Current = Mathf.Max(0f, Current - info.Amount);
             LastDamageTime = Time.time;

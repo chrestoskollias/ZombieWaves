@@ -147,6 +147,17 @@ namespace ZombieWaves.Weapons
             return true;
         }
 
+        /// <summary>Online: the other player's throw, for their body's animation (their PC throws the grenade).</summary>
+        public void RemoteThrow(bool on, bool inHand, bool holding, ThrowableKind kind)
+        {
+            bool begin = on && !IsThrowing;
+            IsThrowing = on;
+            released = !inHand;
+            IsHolding = on && holding;
+            ThrowingKind = kind;
+            if (begin) Started?.Invoke(kind);
+        }
+
         private void Stop()
         {
             // Downed with the pin out: the grenade drops at your feet (COD does the same).

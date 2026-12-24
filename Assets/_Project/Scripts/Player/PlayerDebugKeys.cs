@@ -53,7 +53,7 @@ namespace ZombieWaves.Player
                 health.TakeDamage(new DamageInfo(60f, transform.position, -transform.forward, null, "debug"));
             if (kb.lKey.wasPressedThisFrame && playerHealth != null) playerHealth.Revive();
             if (kb.vKey.wasPressedThisFrame) SetThirdPerson(!thirdPerson);
-            if (kb.bKey.wasPressedThisFrame)
+            if (kb.bKey.wasPressedThisFrame && !Net.Online.IsGuest)
             {
                 Barricade nearest = null; float best = float.MaxValue;
                 foreach (var b in FindObjectsByType<Barricade>(FindObjectsInactive.Exclude))

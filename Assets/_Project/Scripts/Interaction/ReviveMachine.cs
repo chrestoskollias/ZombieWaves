@@ -73,9 +73,23 @@ namespace ZombieWaves.Interaction
             int spot = 0;
             foreach (var p in list)
             {
+                if (BringBack(p, spot)) spot++;
+            }
+            NoteBought(player, list.Count);
+        }
+
+        public void NoteBought(PlayerController player, int count)
+        {
+            UseCount++;
+            Bought?.Invoke(player, count);
+        }
+
+        /// <summary>Revives one player on their own PC. True if they had bled out (and used a respawn point).</summary>
+        public bool BringBack(PlayerHealth p, int spot)
+        {
                 bool wasDead = p.IsDead;
                 p.Revive();
-                if (!wasDead) continue;
+                if (!wasDead) return false;
                 // bled out: you lose your guns (COD) and come back at the machine
                 var inv = p.GetComponent<WeaponInventory>();
                 if (inv != null) inv.ResetToStartingWeapons();
@@ -86,10 +100,7 @@ namespace ZombieWaves.Interaction
                     pc.Motor.Teleport(at.position + Vector3.up * 0.05f, Quaternion.Euler(0f, at.eulerAngles.y, 0f));
                     pc.Look.SetLookRotation(at.eulerAngles.y, 0f);
                 }
-                spot++;
-            }
-            UseCount++;
-            Bought?.Invoke(player, list.Count);
+                return true;
         }
 
         private void Update()

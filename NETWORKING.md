@@ -22,7 +22,8 @@ player's body, never changes its own health, it passes the hit to whoever owns i
 
 ## Rules for changing gameplay code
 
-- Offline play has no NetworkManager at all and must stay on the original code path. Test with `Online.Active`
+- Offline play must stay on the original code path. Started from the menu there is a NetworkManager that is not
+  listening; pressing Play directly in Arena01 there is none. Test with `Online.Active`
   ("is there a session"), not "am I the host".
 - The local player is always the Player placed in Arena01. The other player is a second copy of the same prefab
   set up by `NetPuppet` (no input, camera or HUD), driven from the network.

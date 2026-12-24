@@ -75,6 +75,9 @@ namespace ZombieWaves.Player
             set { thirdPersonVisible = value; ApplyVisibility(); }
         }
 
+        /// <summary>Online: this is the other player, so the whole body shows. Call before the object wakes up.</summary>
+        public void MakeRemote() => firstPersonOwner = false;
+
         private void Awake()
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();

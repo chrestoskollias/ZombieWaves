@@ -144,21 +144,54 @@ namespace ZombieWaves.Interaction
             {
                 var points = player.GetComponent<PlayerPoints>();
                 if (!points.TrySpend(cost)) return;
-                Owner = player;
-                Result = Roll(player.GetComponent<WeaponInventory>());
-                UseCount++;
-                Enter(BoxState.Spinning, spinTime);
-                nextFlick = 0f;
-                if (glow != null) glow.enabled = true;
+                Spin(player, Roll(player.GetComponent<WeaponInventory>()));
             }
             else if (State == BoxState.Offering)
             {
                 var inv = player.GetComponent<WeaponInventory>();
                 var taken = Result;
                 inv.Give(taken);
-                Taken?.Invoke(this, taken);
-                HideAll();
-                Enter(BoxState.Closing, closeTime);
+                FinishTaking();
+            }
+        }
+
+        /// <summary>Starts the spin for a player who has paid.</summary>
+        public void Spin(PlayerController player, WeaponDefinition result)
+        {
+            Owner = player;
+            Result = result;
+            UseCount++;
+            Enter(BoxState.Spinning, spinTime);
+            nextFlick = 0f;
+            if (glow != null) glow.enabled = true;
+        }
+
+        /// <summary>The offered gun has been handed over.</summary>
+        public void FinishTaking()
+        {
+            Taken?.Invoke(this, Result);
+            HideAll();
+            Enter(BoxState.Closing, closeTime);
+        }
+
+        /// <summary>Online guest: follows the host's box (which decides the gun and the timing).</summary>
+        public void RemoteState(BoxState s, PlayerController owner, WeaponDefinition result)
+        {
+            Owner = owner;
+            if (s == State) { Result = result; return; }
+            switch (s)
+            {
+                case BoxState.Spinning: Spin(owner, result); break;
+                case BoxState.Offering:
+                    Result = result;
+                    if (glow != null) glow.enabled = true;
+                    Show(result);
+                    SetHeight(1f);
+                    Enter(BoxState.Offering, offerTime);
+                    Offered?.Invoke(this, result);
+                    break;
+                case BoxState.Closing: Enter(BoxState.Closing, closeTime); break;
+                default: FinishClosing(); break;
             }
         }
 
@@ -208,7 +241,7 @@ namespace ZombieWaves.Interaction
                 case BoxState.Spinning:
                 {
                     float p = Mathf.Clamp01(stateT / spinTime);
-                    if (now >= stateEnd)
+                    if (now >= stateEnd && !Net.Online.IsGuest)
                     {
                         Show(Result);
                         SetHeight(1f);
@@ -227,7 +260,7 @@ namespace ZombieWaves.Interaction
                 }
                 case BoxState.Offering:
                     if (display != null) display.localRotation = Quaternion.Euler(0f, Mathf.Sin(stateT * 1.5f) * 12f, 0f);
-                    if (now >= stateEnd)
+                    if (now >= stateEnd && !Net.Online.IsGuest)
                     {
                         // not taken in time: it sinks back in
                         Enter(BoxState.Closing, closeTime);
@@ -235,7 +268,7 @@ namespace ZombieWaves.Interaction
                     break;
                 case BoxState.Closing:
                     SetHeight(1f - Mathf.Clamp01(stateT / closeTime));
-                    if (now >= stateEnd) FinishClosing();
+                    if (now >= stateEnd && !Net.Online.IsGuest) FinishClosing();
                     break;
             }
 

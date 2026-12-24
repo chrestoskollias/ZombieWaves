@@ -99,6 +99,26 @@ namespace ZombieWaves.Level
             for (int i = 0; i < boards.Length; i++) { boards[i].localPosition = boardHomePos[i]; boards[i].localRotation = boardHomeRot[i]; animStart[i] = -999f; }
         }
 
+        /// <summary>One bit per board that is up (online: the host sends this).</summary>
+        public byte BoardMask
+        {
+            get { int m = 0; for (int i = 0; i < present.Length && i < 8; i++) if (present[i]) m |= 1 << i; return (byte)m; }
+        }
+
+        public void RemoteBoards(byte mask)
+        {
+            for (int i = 0; i < present.Length && i < 8; i++)
+            {
+                bool up = (mask & (1 << i)) != 0;
+                if (up == present[i]) continue;
+                present[i] = up;
+                BoardsRemaining += up ? 1 : -1;
+                boards[i].gameObject.SetActive(up);
+                if (up) { animStart[i] = Time.time; BoardRepaired?.Invoke(BoardsRemaining, null); }
+                else BoardTorn?.Invoke(BoardsRemaining);
+            }
+        }
+
         private bool RepairOne(PlayerController by)
         {
             for (int i = 0; i < boards.Length; i++)
